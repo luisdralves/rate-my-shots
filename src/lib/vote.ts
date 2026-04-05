@@ -5,20 +5,12 @@ import { calculateElo } from "./elo";
 import { generatePairing, type PairingResult } from "./pairing";
 
 export interface VoteResult {
-  match: {
-    winnerId: number;
-    loserId: number;
-    winnerEloBefore: number;
-    loserEloBefore: number;
-    winnerEloAfter: number;
-    loserEloAfter: number;
-  };
   nextPairing: PairingResult | null;
 }
 
 export async function submitVote(
   pairingUuid: string,
-  winnerId: number,
+  winnerId: string,
   voterIp: string,
 ): Promise<VoteResult> {
   // Fetch and validate the pairing
@@ -77,8 +69,6 @@ export async function submitVote(
       loserId,
       winnerEloBefore: winner.eloProvisional,
       loserEloBefore: loser.eloProvisional,
-      winnerEloAfter: newWinnerElo,
-      loserEloAfter: newLoserElo,
     })
     .returning();
 
@@ -119,15 +109,5 @@ export async function submitVote(
   // Generate next pairing
   const nextPairing = await generatePairing(voterIp);
 
-  return {
-    match: {
-      winnerId,
-      loserId,
-      winnerEloBefore: winner.eloProvisional,
-      loserEloBefore: loser.eloProvisional,
-      winnerEloAfter: newWinnerElo,
-      loserEloAfter: newLoserElo,
-    },
-    nextPairing,
-  };
+  return { nextPairing };
 }

@@ -15,7 +15,7 @@ const PADDING = 32; // vertical padding
 
 async function postVote(
   _key: string,
-  { arg }: { arg: { pairingUuid: string; winnerId: number } },
+  { arg }: { arg: { pairingUuid: string; winnerId: string } },
 ): Promise<VoteResult> {
   const res = await fetch("/api/vote", {
     method: "POST",
@@ -35,7 +35,7 @@ export function VotingArena({
   initialPairing: PairingResult;
 }) {
   const [pairing, setPairing] = useState(initialPairing);
-  const loadedRef = useRef<Set<number>>(new Set());
+  const loadedRef = useRef<Set<string>>(new Set());
   const [bothLoaded, setBothLoaded] = useState(false);
   const [dimensions, setDimensions] = useState({
     w1: 0,
@@ -50,6 +50,8 @@ export function VotingArena({
   const { trigger, isMutating, error } = useSWRMutation("/api/vote", postVote, {
     onSuccess(data) {
       if (data.nextPairing) {
+        loadedRef.current = new Set();
+        setBothLoaded(false);
         setPairing(data.nextPairing);
       }
     },
@@ -62,15 +64,8 @@ export function VotingArena({
     ? thumbhashToUrl(pairing.assetB.thumbhash)
     : null;
 
-  // Reset load tracking when pairing changes
-  // biome-ignore lint/correctness/useExhaustiveDependencies: intentional re-trigger on pairing change
-  useEffect(() => {
-    loadedRef.current = new Set();
-    setBothLoaded(false);
-  }, [pairing.assetA.id, pairing.assetB.id]);
-
   const markLoaded = useCallback(
-    (id: number) => {
+    (id: string) => {
       loadedRef.current.add(id);
       if (
         loadedRef.current.has(pairing.assetA.id) &&
@@ -114,7 +109,7 @@ export function VotingArena({
   // Keyboard controls
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (isMutating) return;
+      if (isMutating || !bothLoaded) return;
       if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
         trigger({ pairingUuid: pairing.uuid, winnerId: pairing.assetA.id });
       } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
@@ -123,21 +118,28 @@ export function VotingArena({
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [trigger, isMutating, pairing.uuid, pairing.assetA.id, pairing.assetB.id]);
+  }, [
+    trigger,
+    isMutating,
+    bothLoaded,
+    pairing.uuid,
+    pairing.assetA.id,
+    pairing.assetB.id,
+  ]);
 
-  function vote(winnerId: number) {
-    if (isMutating) return;
+  function vote(winnerId: string) {
+    if (isMutating || !bothLoaded) return;
     trigger({ pairingUuid: pairing.uuid, winnerId });
   }
 
   return (
-    <div ref={containerRef} className="flex flex-col h-dvh overflow-hidden">
+    <div ref={containerRef} className="flex flex-col flex-1 overflow-hidden">
       {/* Images row — items-end so images align at the bottom */}
       <div className="flex flex-1 items-end justify-center gap-8 px-8 pb-4">
         <button
           type="button"
           onClick={() => vote(pairing.assetA.id)}
-          disabled={isMutating}
+          disabled={isMutating || !bothLoaded}
           className="relative cursor-pointer transition-opacity hover:opacity-90 disabled:cursor-wait"
         >
           {placeholderA && !bothLoaded && (
@@ -165,7 +167,7 @@ export function VotingArena({
         <button
           type="button"
           onClick={() => vote(pairing.assetB.id)}
-          disabled={isMutating}
+          disabled={isMutating || !bothLoaded}
           className="relative cursor-pointer transition-opacity hover:opacity-90 disabled:cursor-wait"
         >
           {placeholderB && !bothLoaded && (

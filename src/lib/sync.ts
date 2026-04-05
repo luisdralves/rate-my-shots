@@ -11,19 +11,28 @@ const STAR_TO_ELO: Record<number, number> = {
   5: 1800,
 };
 
+function parseExposureTime(raw: string | null): number | null {
+  if (!raw) return null;
+  if (raw.includes("/")) {
+    const [num, den] = raw.split("/");
+    return Number(num) / Number(den);
+  }
+  return Number.parseFloat(raw) || null;
+}
+
 function assetToRow(asset: ImmichAsset) {
   const exif = asset.exifInfo;
   const initialElo = STAR_TO_ELO[exif.rating ?? 3] ?? 1500;
 
   return {
-    immichId: asset.id,
+    id: asset.id,
     eloProvisional: initialElo,
     eloVerified: initialElo,
     thumbhash: asset.thumbhash,
     lensModel: exif.lensModel,
     focalLength: exif.focalLength,
     fNumber: exif.fNumber,
-    exposureTime: exif.exposureTime,
+    exposureTime: parseExposureTime(exif.exposureTime),
     iso: exif.iso,
     width: asset.width,
     height: asset.height,
@@ -35,8 +44,8 @@ function assetToRow(asset: ImmichAsset) {
 
 export async function syncAssets() {
   const immichAssets = await fetchAlbumAssets();
-  const existing = await db.select({ immichId: assets.immichId }).from(assets);
-  const existingIds = new Set(existing.map((a) => a.immichId));
+  const existing = await db.select({ id: assets.id }).from(assets);
+  const existingIds = new Set(existing.map((a) => a.id));
 
   let inserted = 0;
   let updated = 0;
@@ -62,7 +71,7 @@ export async function syncAssets() {
           takenAt: row.takenAt,
           active: true,
         })
-        .where(eq(assets.immichId, asset.id));
+        .where(eq(assets.id, asset.id));
       updated++;
     } else {
       await db.insert(assets).values(row);
@@ -72,7 +81,7 @@ export async function syncAssets() {
 
   // Soft-delete assets no longer in the album
   const immichIds = new Set(immichAssets.map((a) => a.id));
-  const toDeactivate = existing.filter((a) => !immichIds.has(a.immichId));
+  const toDeactivate = existing.filter((a) => !immichIds.has(a.id));
   let deactivated = 0;
   if (toDeactivate.length > 0) {
     await db
@@ -80,8 +89,8 @@ export async function syncAssets() {
       .set({ active: false })
       .where(
         inArray(
-          assets.immichId,
-          toDeactivate.map((a) => a.immichId),
+          assets.id,
+          toDeactivate.map((a) => a.id),
         ),
       );
     deactivated = toDeactivate.length;

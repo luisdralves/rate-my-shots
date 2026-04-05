@@ -2,7 +2,7 @@
  * Format f-number for display: 1.8 → "f/1.8"
  */
 export function formatFNumber(fNumber: number | null): string {
-  if (fNumber == null) return "—";
+  if (!fNumber) return "—";
   return `f/${fNumber}`;
 }
 
@@ -10,23 +10,27 @@ export function formatFNumber(fNumber: number | null): string {
  * Format focal length for display: 50 → "50mm"
  */
 export function formatFocalLength(focalLength: number | null): string {
-  if (focalLength == null) return "—";
+  if (!focalLength) return "—";
   return `${focalLength}mm`;
 }
 
 /**
- * Format exposure time for display. Already a string like "1/80" from Immich.
+ * Format exposure time (in seconds) for display.
+ * e.g. 0.0125 → "1/80s", 1.5 → "1.5s"
  */
-export function formatExposureTime(exposureTime: string | null): string {
+export function formatExposureTime(exposureTime: number | null): string {
   if (!exposureTime) return "—";
-  return `${exposureTime}s`;
+  if (exposureTime >= 1) return `${exposureTime}s`;
+  // Express as fraction
+  const denominator = Math.round(1 / exposureTime);
+  return `1/${denominator}s`;
 }
 
 /**
  * Format ISO for display: 640 → "ISO 640"
  */
 export function formatIso(iso: number | null): string {
-  if (iso == null) return "—";
+  if (!iso) return "—";
   return `ISO ${iso}`;
 }
 

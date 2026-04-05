@@ -11,8 +11,7 @@ export interface PairingResult {
 }
 
 export interface PairingAsset {
-  id: number;
-  immichId: string;
+  id: string;
   thumbnailUrl: string;
   thumbhash: string | null;
   eloProvisional: number;
@@ -21,7 +20,7 @@ export interface PairingAsset {
   lensModel: string | null;
   focalLength: number | null;
   fNumber: number | null;
-  exposureTime: string | null;
+  exposureTime: number | null;
   iso: number | null;
   width: number;
   height: number;
@@ -32,8 +31,7 @@ export interface PairingAsset {
 function toPairingAsset(asset: typeof assets.$inferSelect): PairingAsset {
   return {
     id: asset.id,
-    immichId: asset.immichId,
-    thumbnailUrl: `/img/${asset.immichId}`,
+    thumbnailUrl: `/img/${asset.id}`,
     thumbhash: asset.thumbhash,
     eloProvisional: asset.eloProvisional,
     matchesProvisional: asset.matchesProvisional,

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Nav } from "@/components/nav";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -29,6 +30,7 @@ export default function RootLayout({
       data-theme="dark"
     >
       <body className="bg-background text-foreground min-h-dvh flex flex-col">
+        <Nav />
         {children}
       </body>
     </html>

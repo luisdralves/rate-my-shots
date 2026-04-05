@@ -16,5 +16,9 @@ export default async function Home() {
     );
   }
 
-  return <VotingArena initialPairing={pairing} />;
+  return (
+    <div className="flex flex-col flex-1 overflow-hidden">
+      <VotingArena initialPairing={pairing} />
+    </div>
+  );
 }

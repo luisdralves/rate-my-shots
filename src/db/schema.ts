@@ -1,8 +1,7 @@
 import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const assets = sqliteTable("assets", {
-  id: integer().primaryKey({ autoIncrement: true }),
-  immichId: text("immich_id").notNull().unique(),
+  id: text().primaryKey(),
   eloProvisional: real("elo_provisional").notNull().default(1500),
   eloVerified: real("elo_verified").notNull().default(1500),
   matchesProvisional: integer("matches_provisional").notNull().default(0),
@@ -13,7 +12,7 @@ export const assets = sqliteTable("assets", {
   lensModel: text("lens_model"),
   focalLength: real("focal_length"),
   fNumber: real("f_number"),
-  exposureTime: text("exposure_time"),
+  exposureTime: real("exposure_time"),
   iso: integer(),
   width: integer().notNull(),
   height: integer().notNull(),
@@ -28,10 +27,10 @@ export const assets = sqliteTable("assets", {
 
 export const pairings = sqliteTable("pairings", {
   uuid: text().primaryKey(),
-  assetAId: integer("asset_a_id")
+  assetAId: text("asset_a_id")
     .notNull()
     .references(() => assets.id),
-  assetBId: integer("asset_b_id")
+  assetBId: text("asset_b_id")
     .notNull()
     .references(() => assets.id),
   voterIp: text("voter_ip").notNull(),
@@ -47,16 +46,14 @@ export const matches = sqliteTable("matches", {
   pairingUuid: text("pairing_uuid")
     .notNull()
     .references(() => pairings.uuid),
-  winnerId: integer("winner_id")
+  winnerId: text("winner_id")
     .notNull()
     .references(() => assets.id),
-  loserId: integer("loser_id")
+  loserId: text("loser_id")
     .notNull()
     .references(() => assets.id),
   winnerEloBefore: real("winner_elo_before").notNull(),
   loserEloBefore: real("loser_elo_before").notNull(),
-  winnerEloAfter: real("winner_elo_after").notNull(),
-  loserEloAfter: real("loser_elo_after").notNull(),
   verified: integer({ mode: "boolean" }).notNull().default(false),
   createdAt: text("created_at")
     .notNull()
@@ -65,7 +62,7 @@ export const matches = sqliteTable("matches", {
 
 export const eloHistory = sqliteTable("elo_history", {
   id: integer().primaryKey({ autoIncrement: true }),
-  assetId: integer("asset_id")
+  assetId: text("asset_id")
     .notNull()
     .references(() => assets.id),
   elo: real().notNull(),
