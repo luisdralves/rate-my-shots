@@ -18,6 +18,10 @@ export function checkRateLimit(ip: string): {
   allowed: boolean;
   retryAfterMs: number;
 } {
+  if (process.env.NODE_ENV === "development") {
+    return { allowed: true, retryAfterMs: 0 };
+  }
+
   const now = Date.now();
   const entry = store.get(ip);
 

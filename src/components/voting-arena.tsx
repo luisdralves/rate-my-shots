@@ -9,6 +9,7 @@ import { thumbhashToUrl } from "@/lib/thumbhash-url";
 import type { VoteResult } from "@/lib/vote";
 import { AssetStats } from "./asset-stats";
 
+const isDev = process.env.NODE_ENV === "development";
 const GAP = 32; // px between images
 const STATS_HEIGHT = 120; // height reserved for kbd + stats below images
 const PADDING = 32; // vertical padding
@@ -109,7 +110,7 @@ export function VotingArena({
   // Keyboard controls
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (isMutating || !bothLoaded) return;
+      if (isMutating || (!isDev && !bothLoaded)) return;
       if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
         trigger({ pairingUuid: pairing.uuid, winnerId: pairing.assetA.id });
       } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
@@ -128,7 +129,7 @@ export function VotingArena({
   ]);
 
   function vote(winnerId: string) {
-    if (isMutating || !bothLoaded) return;
+    if (isMutating || (!isDev && !bothLoaded)) return;
     trigger({ pairingUuid: pairing.uuid, winnerId });
   }
 
@@ -139,7 +140,7 @@ export function VotingArena({
         <button
           type="button"
           onClick={() => vote(pairing.assetA.id)}
-          disabled={isMutating || !bothLoaded}
+          disabled={isMutating || (!isDev && !bothLoaded)}
           className="relative cursor-pointer transition-opacity hover:opacity-90 disabled:cursor-wait"
         >
           {placeholderA && !bothLoaded && (
@@ -167,7 +168,7 @@ export function VotingArena({
         <button
           type="button"
           onClick={() => vote(pairing.assetB.id)}
-          disabled={isMutating || !bothLoaded}
+          disabled={isMutating || (!isDev && !bothLoaded)}
           className="relative cursor-pointer transition-opacity hover:opacity-90 disabled:cursor-wait"
         >
           {placeholderB && !bothLoaded && (
