@@ -2,7 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LensAssetMasonry } from "@/components/lens-asset-masonry";
 import { formatElo } from "@/lib/format";
-import { getLensAssets, getLensDetail, getLensPortrait } from "@/lib/lens-queries";
+import {
+  getLensAssets,
+  getLensDetail,
+  getLensPortrait,
+} from "@/lib/lens-queries";
 
 export const revalidate = 60;
 
@@ -25,7 +29,10 @@ export default async function LensPage({
   return (
     <div className="flex flex-col flex-1 max-w-7xl mx-auto w-full px-4 py-8 gap-10">
       <header className="flex flex-col gap-2">
-        <Link href="/lens" className="text-sm text-muted hover:text-foreground">
+        <Link
+          href="/lenses"
+          className="text-sm text-muted hover:text-foreground"
+        >
           ← All lenses
         </Link>
         <h1 className="text-3xl font-bold">{detail.lensModel}</h1>
@@ -44,7 +51,7 @@ export default async function LensPage({
               <span className="text-xs text-muted">
                 Photographed with{" "}
                 <Link
-                  href={`/lens/${encodeURIComponent(portrait.takenWithLens)}`}
+                  href={`/lenses/${encodeURIComponent(portrait.takenWithLens)}`}
                   className="hover:underline"
                 >
                   {portrait.takenWithLens}

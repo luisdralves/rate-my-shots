@@ -31,7 +31,7 @@ export function LensAssetMasonry({
     (pageIndex, previousPageData) => {
       if (previousPageData && previousPageData.length < LENS_ASSETS_PAGE_SIZE)
         return null;
-      return `/api/lens/${encodeURIComponent(
+      return `/api/lenses/${encodeURIComponent(
         lensModel,
       )}/assets?page=${pageIndex}&sortBy=${sortBy}&direction=${direction}`;
     },

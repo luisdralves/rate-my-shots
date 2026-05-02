@@ -29,7 +29,7 @@ export function LensTable({ data }: { data: LensStats[] }) {
                 <Table.Row key={lens.lensModel}>
                   <Table.Cell className="font-medium text-sm">
                     <Link
-                      href={`/lens/${encodeURIComponent(lens.lensModel)}`}
+                      href={`/lenses/${encodeURIComponent(lens.lensModel)}`}
                       className="hover:underline"
                     >
                       {lens.lensModel}

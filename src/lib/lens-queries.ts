@@ -65,12 +65,42 @@ export async function getLensPortraits(
     );
 
   const hydrated = await Promise.all(
-    rows.map(async (r) => [r.lensModel, await hydratePortrait(r.assetId)] as const),
+    rows.map(
+      async (r) => [r.lensModel, await hydratePortrait(r.assetId)] as const,
+    ),
   );
 
   return new Map(
-    hydrated.filter((entry): entry is [string, LensPortrait] => entry[1] !== null),
+    hydrated.filter(
+      (entry): entry is [string, LensPortrait] => entry[1] !== null,
+    ),
   );
+}
+
+/** Set or replace the portrait asset for a lens. Validates the asset exists in Immich. */
+export async function setLensPortrait(
+  lensModel: string,
+  assetId: string,
+): Promise<LensPortrait> {
+  const asset = await fetchAsset(assetId);
+
+  await db
+    .insert(lensPortraits)
+    .values({ lensModel, assetId })
+    .onConflictDoUpdate({
+      target: lensPortraits.lensModel,
+      set: { assetId },
+    });
+
+  return {
+    assetId,
+    aspectRatio: asset.width / asset.height,
+    takenWithLens: asset.exifInfo.lensModel,
+  };
+}
+
+export async function deleteLensPortrait(lensModel: string): Promise<void> {
+  await db.delete(lensPortraits).where(eq(lensPortraits.lensModel, lensModel));
 }
 
 export interface LensDetail {
@@ -140,4 +170,3 @@ export async function getLensAssets(
     .limit(limit)
     .offset(page * limit);
 }
-

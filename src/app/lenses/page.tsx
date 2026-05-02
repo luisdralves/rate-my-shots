@@ -22,7 +22,7 @@ export default async function LensIndexPage() {
             return (
               <Link
                 key={lens.lensModel}
-                href={`/lens/${encodeURIComponent(lens.lensModel)}`}
+                href={`/lenses/${encodeURIComponent(lens.lensModel)}`}
                 className="flex flex-col gap-3 p-4 rounded-lg bg-surface hover:bg-surface-hover transition-colors"
               >
                 <div className="flex items-start gap-3">
