@@ -4,6 +4,7 @@ const links = [
   { href: "/", label: "Vote" },
   { href: "/stats", label: "Stats" },
   { href: "/lenses", label: "Lenses" },
+  { href: "/gallery", label: "Gallery" },
 ] as const;
 
 export function Nav() {
