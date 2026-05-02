@@ -33,10 +33,10 @@ export function AssetStats({ asset }: { asset: PairingAsset }) {
       {/* EXIF row */}
       <div className="text-xs font-mono text-muted">
         {[
-          asset.focalLength != null && formatFocalLength(asset.focalLength),
-          asset.fNumber != null && formatFNumber(asset.fNumber),
+          asset.focalLength && formatFocalLength(asset.focalLength),
+          asset.fNumber && formatFNumber(asset.fNumber),
           asset.exposureTime && formatExposureTime(asset.exposureTime),
-          asset.iso != null && formatIso(asset.iso),
+          asset.iso && formatIso(asset.iso),
         ]
           .filter(Boolean)
           .join(" \u2022 ")}

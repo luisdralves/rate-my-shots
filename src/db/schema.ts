@@ -60,6 +60,11 @@ export const matches = sqliteTable("matches", {
     .$defaultFn(() => new Date().toISOString()),
 });
 
+export const lensPortraits = sqliteTable("lens_portraits", {
+  lensModel: text("lens_model").primaryKey(),
+  assetId: text("asset_id").notNull(),
+});
+
 export const eloHistory = sqliteTable("elo_history", {
   id: integer().primaryKey({ autoIncrement: true }),
   assetId: text("asset_id")

@@ -3,6 +3,7 @@ import Link from "next/link";
 const links = [
   { href: "/", label: "Vote" },
   { href: "/stats", label: "Stats" },
+  { href: "/lens", label: "Lenses" },
 ] as const;
 
 export function Nav() {

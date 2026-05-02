@@ -28,7 +28,12 @@ export function LensTable({ data }: { data: LensStats[] }) {
               {data.map((lens) => (
                 <Table.Row key={lens.lensModel}>
                   <Table.Cell className="font-medium text-sm">
-                    {lens.lensModel}
+                    <Link
+                      href={`/lens/${encodeURIComponent(lens.lensModel)}`}
+                      className="hover:underline"
+                    >
+                      {lens.lensModel}
+                    </Link>
                   </Table.Cell>
                   <Table.Cell className="tabular-nums">
                     {lens.assetCount}

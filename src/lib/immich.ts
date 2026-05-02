@@ -48,6 +48,10 @@ export async function fetchAlbumAssets(): Promise<ImmichAsset[]> {
   return album.assets;
 }
 
+export async function fetchAsset(assetId: string): Promise<ImmichAsset> {
+  return immichFetch(`/assets/${assetId}`);
+}
+
 export async function updateAssetRating(
   assetId: string,
   rating: number,

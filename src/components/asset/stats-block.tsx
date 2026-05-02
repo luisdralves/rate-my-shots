@@ -1,4 +1,5 @@
 import { WinTrendDisplay } from "@/components/asset/win-trend";
+import type { WinTrend } from "@/lib/asset-queries";
 import {
   formatElo,
   formatExposureTime,
@@ -6,7 +7,6 @@ import {
   formatFocalLength,
   formatIso,
 } from "@/lib/format";
-import type { WinTrend } from "@/lib/asset-queries";
 
 interface StatsBlockProps {
   eloProvisional: number;
@@ -32,10 +32,10 @@ function ExifLine({
   "lensModel" | "focalLength" | "fNumber" | "exposureTime" | "iso"
 >) {
   const exifParts = [
-    focalLength != null && formatFocalLength(focalLength),
-    fNumber != null && formatFNumber(fNumber),
-    exposureTime != null && formatExposureTime(exposureTime),
-    iso != null && formatIso(iso),
+    focalLength && formatFocalLength(focalLength),
+    fNumber && formatFNumber(fNumber),
+    exposureTime && formatExposureTime(exposureTime),
+    iso && formatIso(iso),
   ].filter(Boolean);
 
   return (
