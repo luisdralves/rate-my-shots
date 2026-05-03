@@ -1,46 +1,84 @@
+import { LRUCache } from "lru-cache";
+
 interface RateLimitEntry {
   count: number;
   resetAt: number;
 }
 
-const store = new Map<string, RateLimitEntry>();
-
-const BASE_WINDOW_MS = 60_000; // 1 minute
-const BASE_LIMIT = 30; // votes per window
 const BACKOFF_MULTIPLIER = 2;
-const MAX_WINDOW_MS = 30 * 60_000; // 30 minutes max
 
-/**
- * Per-IP rate limiter with exponential backoff.
- * Returns { allowed, retryAfterMs } where retryAfterMs is 0 if allowed.
+const BASE_WINDOW_MS = 60_000;
+const BASE_LIMIT = 60;
+const BASE_MAX_BACKOFF_MS = 30 * 60_000;
+
+const LOGIN_WINDOW_MS = 5 * 60_000;
+const LOGIN_LIMIT = 5;
+const LOGIN_MAX_BACKOFF_MS = 24 * 60 * 60_000;
+
+const IMG_WINDOW_MS = 60_000;
+const IMG_LIMIT = 1_000;
+const IMG_MAX_BACKOFF_MS = 30 * 60_000;
+
+/*
+ * Pin to globalThis so the counters survive across module graphs and dev HMR rebuilds. Without
+ * this, a server component reaching for the limiter would see an independent (empty) cache.
  */
-export function checkRateLimit(ip: string): {
-  allowed: boolean;
-  retryAfterMs: number;
-} {
-  if (process.env.NODE_ENV === "development") {
-    return { allowed: true, retryAfterMs: 0 };
-  }
+declare global {
+  var __rmsRateLimit: LRUCache<string, RateLimitEntry> | undefined;
+  var __rmsLoginRateLimit: LRUCache<string, RateLimitEntry> | undefined;
+  var __rmsImgRateLimit: LRUCache<string, RateLimitEntry> | undefined;
+}
 
+if (!globalThis.__rmsRateLimit) {
+  globalThis.__rmsRateLimit = new LRUCache<string, RateLimitEntry>({
+    max: 10_000,
+    ttl: BASE_MAX_BACKOFF_MS,
+  });
+}
+if (!globalThis.__rmsLoginRateLimit) {
+  globalThis.__rmsLoginRateLimit = new LRUCache<string, RateLimitEntry>({
+    max: 1_000,
+    ttl: LOGIN_MAX_BACKOFF_MS,
+  });
+}
+if (!globalThis.__rmsImgRateLimit) {
+  globalThis.__rmsImgRateLimit = new LRUCache<string, RateLimitEntry>({
+    max: 10_000,
+    ttl: IMG_MAX_BACKOFF_MS,
+  });
+}
+const store = globalThis.__rmsRateLimit;
+const loginStore = globalThis.__rmsLoginRateLimit;
+const imgStore = globalThis.__rmsImgRateLimit;
+
+interface LimiterConfig {
+  store: LRUCache<string, RateLimitEntry>;
+  windowMs: number;
+  limit: number;
+  maxBackoffMs: number;
+}
+
+function check(
+  { store, windowMs, limit, maxBackoffMs }: LimiterConfig,
+  ip: string,
+): { allowed: boolean; retryAfterMs: number } {
   const now = Date.now();
   const entry = store.get(ip);
 
   if (!entry || now >= entry.resetAt) {
-    // Fresh window or expired — reset
-    store.set(ip, { count: 1, resetAt: now + BASE_WINDOW_MS });
+    store.set(ip, { count: 1, resetAt: now + windowMs });
     return { allowed: true, retryAfterMs: 0 };
   }
 
-  if (entry.count < BASE_LIMIT) {
+  if (entry.count < limit) {
     entry.count++;
     return { allowed: true, retryAfterMs: 0 };
   }
 
-  // Over limit — extend window with exponential backoff
-  const overage = entry.count - BASE_LIMIT + 1;
+  const overage = entry.count - limit + 1;
   const backoffMs = Math.min(
-    BASE_WINDOW_MS * BACKOFF_MULTIPLIER ** overage,
-    MAX_WINDOW_MS,
+    windowMs * BACKOFF_MULTIPLIER ** overage,
+    maxBackoffMs,
   );
   entry.count++;
   entry.resetAt = now + backoffMs;
@@ -48,10 +86,67 @@ export function checkRateLimit(ip: string): {
   return { allowed: false, retryAfterMs: backoffMs };
 }
 
-// Cleanup stale entries periodically
-setInterval(() => {
-  const now = Date.now();
-  for (const [ip, entry] of store) {
-    if (now >= entry.resetAt) store.delete(ip);
+export function checkRateLimit(ip: string): {
+  allowed: boolean;
+  retryAfterMs: number;
+} {
+  if (process.env.NODE_ENV === "development") {
+    return { allowed: true, retryAfterMs: 0 };
   }
-}, 5 * 60_000);
+  return check(
+    {
+      store,
+      windowMs: BASE_WINDOW_MS,
+      limit: BASE_LIMIT,
+      maxBackoffMs: BASE_MAX_BACKOFF_MS,
+    },
+    ip,
+  );
+}
+
+/**
+ * Stricter limiter for login attempts: 5 per 5 minutes, then exponential
+ * backoff up to 24h. Counter is per-IP and survives until the LRU evicts.
+ */
+export function checkLoginRateLimit(ip: string): {
+  allowed: boolean;
+  retryAfterMs: number;
+} {
+  return check(
+    {
+      store: loginStore,
+      windowMs: LOGIN_WINDOW_MS,
+      limit: LOGIN_LIMIT,
+      maxBackoffMs: LOGIN_MAX_BACKOFF_MS,
+    },
+    ip,
+  );
+}
+
+/**
+ * Looser limiter for the image proxy: gallery/voting pages can fan out to
+ * dozens of thumbnails per render, so the general limiter would 429 a normal
+ * browse session. Browser caching handles repeat hits; this just bounds a
+ * misbehaving client.
+ */
+export function checkImgRateLimit(ip: string): {
+  allowed: boolean;
+  retryAfterMs: number;
+} {
+  if (process.env.NODE_ENV === "development") {
+    return { allowed: true, retryAfterMs: 0 };
+  }
+  return check(
+    {
+      store: imgStore,
+      windowMs: IMG_WINDOW_MS,
+      limit: IMG_LIMIT,
+      maxBackoffMs: IMG_MAX_BACKOFF_MS,
+    },
+    ip,
+  );
+}
+
+export function noteLoginSuccess(ip: string): void {
+  loginStore.delete(ip);
+}

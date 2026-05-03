@@ -2,6 +2,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { assets, eloHistory, matches, pairings } from "@/db/schema";
 import { calculateElo } from "./elo";
+import { ApiError } from "./errors";
 
 const PAGE_SIZE = 20;
 
@@ -96,10 +97,9 @@ async function approveMatch(matchId: number) {
       .where(eq(matches.id, matchId))
       .all();
 
-    if (!match) throw new Error("Match not found");
-    if (match.verified) throw new Error("Match already verified");
+    if (!match) throw new ApiError("match_not_found", 404);
+    if (match.verified) throw new ApiError("match_already_verified", 409);
 
-    // Validate: must be the oldest pending match
     const [oldest] = tx
       .select({ id: matches.id })
       .from(matches)
@@ -109,7 +109,7 @@ async function approveMatch(matchId: number) {
       .all();
 
     if (!oldest || oldest.id !== matchId) {
-      throw new Error("Can only approve the oldest pending match");
+      throw new ApiError("not_oldest_match", 409);
     }
 
     const [winner] = tx
@@ -123,7 +123,7 @@ async function approveMatch(matchId: number) {
       .where(eq(assets.id, match.loserId))
       .all();
 
-    if (!winner || !loser) throw new Error("Asset not found");
+    if (!winner || !loser) throw new ApiError("asset_not_found", 404);
 
     const { newWinnerElo, newLoserElo } = calculateElo(
       winner.eloVerified,
@@ -215,9 +215,8 @@ function deletePendingMatchInTx(tx: Tx, matchId: number) {
     .where(eq(matches.id, matchId))
     .all();
 
-  if (!match) throw new Error(`Match ${matchId} not found`);
-  if (match.verified)
-    throw new Error(`Cannot reject verified match ${matchId}`);
+  if (!match) throw new ApiError("match_not_found", 404);
+  if (match.verified) throw new ApiError("match_already_verified", 409);
 
   tx.delete(eloHistory)
     .where(

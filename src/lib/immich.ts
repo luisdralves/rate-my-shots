@@ -1,6 +1,4 @@
-const IMMICH_URL = process.env.IMMICH_URL!;
-const IMMICH_API_KEY = process.env.IMMICH_API_KEY!;
-const IMMICH_ALBUM_ID = process.env.IMMICH_ALBUM_ID!;
+import { IMMICH_ALBUM_ID, IMMICH_API_KEY, IMMICH_URL } from "./env";
 
 async function immichFetch(path: string, init?: RequestInit) {
   const res = await fetch(`${IMMICH_URL}/api${path}`, {
@@ -11,7 +9,10 @@ async function immichFetch(path: string, init?: RequestInit) {
     },
   });
   if (!res.ok) {
-    throw new Error(`Immich API error: ${res.status} ${await res.text()}`);
+    const body = await res.text().catch(() => "");
+    // Logged server-side; never propagate upstream body to public callers.
+    console.error(`Immich API error: ${res.status} ${body}`);
+    throw new Error(`Immich API error: ${res.status}`);
   }
   return res.json();
 }

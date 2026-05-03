@@ -4,6 +4,7 @@ import { Button, Input, Label, TextField } from "@heroui/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import useSWR from "swr";
+import { humanizeErrorCode, readErrorCode } from "@/lib/error-messages";
 
 interface LensPortraitItem {
   lensModel: string;
@@ -88,12 +89,15 @@ function LensPortraitCard({
           body: JSON.stringify({ assetId: input.trim() }),
         },
       );
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Failed to set");
+      if (!res.ok) {
+        throw new Error(humanizeErrorCode(await readErrorCode(res)));
+      }
       setInput("");
       onChange();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to set");
+      setError(
+        e instanceof Error ? e.message : humanizeErrorCode("internal_error"),
+      );
     } finally {
       setBusy(false);
     }
@@ -108,12 +112,13 @@ function LensPortraitCard({
         { method: "DELETE" },
       );
       if (!res.ok) {
-        const json = await res.json();
-        throw new Error(json.error ?? "Failed to clear");
+        throw new Error(humanizeErrorCode(await readErrorCode(res)));
       }
       onChange();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to clear");
+      setError(
+        e instanceof Error ? e.message : humanizeErrorCode("internal_error"),
+      );
     } finally {
       setBusy(false);
     }

@@ -1,12 +1,16 @@
-import type { NextRequest } from "next/server";
 import { isAdmin } from "@/lib/admin-auth";
+import { errorResponse, unknownToResponse } from "@/lib/errors";
 import { syncAssets } from "@/lib/sync";
 
-export async function POST(_request: NextRequest) {
+export async function POST() {
   if (!(await isAdmin())) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
+    return errorResponse("unauthorized", 401);
   }
 
-  const result = await syncAssets();
-  return Response.json(result);
+  try {
+    const result = await syncAssets();
+    return Response.json(result);
+  } catch (e) {
+    return unknownToResponse(e);
+  }
 }

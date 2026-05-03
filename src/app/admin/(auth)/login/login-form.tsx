@@ -3,6 +3,7 @@
 import { Button, Input, Label, TextField } from "@heroui/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { humanizeErrorCode, readErrorCode } from "@/lib/error-messages";
 
 export function LoginForm() {
   const router = useRouter();
@@ -23,14 +24,15 @@ export function LoginForm() {
       });
 
       if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error ?? "Login failed");
+        throw new Error(humanizeErrorCode(await readErrorCode(res)));
       }
 
       router.replace("/admin");
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Login failed");
+      setError(
+        e instanceof Error ? e.message : humanizeErrorCode("internal_error"),
+      );
       setSubmitting(false);
     }
   }

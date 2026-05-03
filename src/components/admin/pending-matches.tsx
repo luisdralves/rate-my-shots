@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import useSWR from "swr";
 import { TimeAgo } from "@/components/time-ago";
 import type { PendingMatchEntry } from "@/lib/admin-matches";
+import { humanizeErrorCode, readErrorCode } from "@/lib/error-messages";
 import { formatElo } from "@/lib/format";
 
 interface PendingResponse {
@@ -75,13 +76,17 @@ function PendingMatchesInner() {
           body: JSON.stringify(body),
         }),
       });
+      if (!res.ok) {
+        throw new Error(humanizeErrorCode(await readErrorCode(res)));
+      }
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Action failed");
       setMessage(successMessage(json));
       setSelectedKeys(new Set());
       await mutate();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Action failed");
+      setError(
+        e instanceof Error ? e.message : humanizeErrorCode("internal_error"),
+      );
     } finally {
       setBusy(false);
     }

@@ -2,6 +2,7 @@
 
 import { Button } from "@heroui/react";
 import { useState } from "react";
+import { humanizeErrorCode, readErrorCode } from "@/lib/error-messages";
 
 interface ImmichSyncResult {
   inserted: number;
@@ -63,12 +64,13 @@ function ImmichResyncCard() {
     try {
       const res = await fetch("/api/admin/sync", { method: "POST" });
       if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error ?? "Sync failed");
+        throw new Error(humanizeErrorCode(await readErrorCode(res)));
       }
       setResult(await res.json());
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Sync failed");
+      setError(
+        e instanceof Error ? e.message : humanizeErrorCode("internal_error"),
+      );
     } finally {
       setPending(false);
     }
@@ -116,12 +118,13 @@ function StarSyncCard() {
         method: "POST",
       });
       if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error ?? "Preview failed");
+        throw new Error(humanizeErrorCode(await readErrorCode(res)));
       }
       setPreview(await res.json());
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Preview failed");
+      setError(
+        e instanceof Error ? e.message : humanizeErrorCode("internal_error"),
+      );
     } finally {
       setPreviewing(false);
     }
@@ -135,13 +138,14 @@ function StarSyncCard() {
         method: "POST",
       });
       if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error ?? "Apply failed");
+        throw new Error(humanizeErrorCode(await readErrorCode(res)));
       }
       setResult(await res.json());
       setPreview(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Apply failed");
+      setError(
+        e instanceof Error ? e.message : humanizeErrorCode("internal_error"),
+      );
     } finally {
       setApplying(false);
     }

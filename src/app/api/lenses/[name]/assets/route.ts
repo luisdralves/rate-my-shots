@@ -1,22 +1,40 @@
 import type { NextRequest } from "next/server";
-import {
-  getLensAssets,
-  type LensAssetSort,
-  type SortDirection,
-} from "@/lib/lens-queries";
+import { errorResponse, unknownToResponse } from "@/lib/errors";
+import { getIp } from "@/lib/get-ip";
+import { getLensAssets } from "@/lib/lens-queries";
+import { parseEnum, parsePage } from "@/lib/parse-params";
+import { checkRateLimit } from "@/lib/rate-limit";
+
+const SORT_BY = ["elo", "takenAt"] as const;
+const DIRECTION = ["asc", "desc"] as const;
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ name: string }> },
 ) {
-  const { name } = await params;
-  const lensModel = decodeURIComponent(name);
+  try {
+    const ip = await getIp();
+    const { allowed, retryAfterMs } = checkRateLimit(ip);
+    if (!allowed) {
+      return errorResponse("rate_limited", 429, { retryAfterMs });
+    }
 
-  const sp = request.nextUrl.searchParams;
-  const page = Number(sp.get("page") ?? "0");
-  const sortBy = (sp.get("sortBy") ?? "elo") as LensAssetSort;
-  const direction = (sp.get("direction") ?? "desc") as SortDirection;
+    const { name } = await params;
+    let lensModel: string;
+    try {
+      lensModel = decodeURIComponent(name);
+    } catch {
+      return errorResponse("invalid_lens_name", 400);
+    }
 
-  const data = await getLensAssets(lensModel, sortBy, direction, page);
-  return Response.json(data);
+    const sp = request.nextUrl.searchParams;
+    const page = parsePage(sp.get("page"));
+    const sortBy = parseEnum(sp.get("sortBy"), SORT_BY, "elo");
+    const direction = parseEnum(sp.get("direction"), DIRECTION, "desc");
+
+    const data = await getLensAssets(lensModel, sortBy, direction, page);
+    return Response.json(data);
+  } catch (e) {
+    return unknownToResponse(e);
+  }
 }

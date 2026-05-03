@@ -4,6 +4,7 @@ import { Kbd, Spinner } from "@heroui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import useSWRMutation from "swr/mutation";
 import { calculateEqualArea } from "@/lib/equal-area";
+import { humanizeErrorCode, readErrorCode } from "@/lib/error-messages";
 import type { PairingResult } from "@/lib/pairing";
 import { thumbhashToUrl } from "@/lib/thumbhash-url";
 import type { VoteResult } from "@/lib/vote";
@@ -24,8 +25,7 @@ async function postVote(
     body: JSON.stringify(arg),
   });
   if (!res.ok) {
-    const data = await res.json();
-    throw new Error(data.error ?? "Vote failed");
+    throw new Error(humanizeErrorCode(await readErrorCode(res)));
   }
   return res.json();
 }
