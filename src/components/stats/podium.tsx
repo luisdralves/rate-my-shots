@@ -47,7 +47,7 @@ export function Podium({ data }: { data: LeaderboardEntry[] }) {
             className={`flex flex-col items-center gap-2 flex-1 max-w-xs ${place.order}`}
           >
             <Link
-              href={`/asset/${entry.id}`}
+              href={`/assets/${entry.id}`}
               className="flex flex-col items-center gap-2 hover:opacity-90 transition-opacity"
             >
               <img

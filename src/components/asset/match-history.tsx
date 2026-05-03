@@ -17,7 +17,7 @@ export function AssetMatchHistory({
   initialData: AssetMatchEntry[];
 }) {
   const { data, size, setSize, isValidating } = useSWRInfinite(
-    (index) => `/api/asset/${assetId}/matches?page=${index}`,
+    (index) => `/api/assets/${assetId}/matches?page=${index}`,
     fetcher,
     { fallbackData: [initialData], revalidateFirstPage: false },
   );
@@ -54,7 +54,7 @@ export function AssetMatchHistory({
                   </Table.Cell>
                   <Table.Cell className="flex justify-center">
                     <Link
-                      href={`/asset/${match.opponentId}`}
+                      href={`/assets/${match.opponentId}`}
                       className="inline-flex justify-center"
                     >
                       <img

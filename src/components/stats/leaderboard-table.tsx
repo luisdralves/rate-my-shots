@@ -39,7 +39,7 @@ function LeaderboardRows({ entries }: { entries: LeaderboardEntry[] }) {
         <Table.Row key={entry.id}>
           <Table.Cell className="tabular-nums">{i + 1}</Table.Cell>
           <Table.Cell className="flex justify-center">
-            <Link href={`/asset/${entry.id}`}>
+            <Link href={`/assets/${entry.id}`}>
               <img
                 src={entry.thumbnailUrl}
                 alt=""
@@ -64,7 +64,16 @@ function LeaderboardRows({ entries }: { entries: LeaderboardEntry[] }) {
             {(entry.winRate * 100).toFixed(1)}%
           </Table.Cell>
           <Table.Cell className="text-xs text-muted">
-            {entry.lensModel ?? "—"}
+            {entry.lensModel ? (
+              <Link
+                href={`/lenses/${encodeURIComponent(entry.lensModel)}`}
+                className="hover:underline"
+              >
+                {entry.lensModel}
+              </Link>
+            ) : (
+              "—"
+            )}
           </Table.Cell>
           <Table.Cell className="tabular-nums text-xs">
             {formatFocalLength(entry.focalLength)}

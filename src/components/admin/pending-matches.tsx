@@ -45,7 +45,7 @@ function PendingMatchesInner() {
   const total = data?.count ?? 0;
   const isFirstPage = page === 0;
 
-  // Reset selection on page change
+  // biome-ignore lint/correctness/useExhaustiveDependencies: page is the trigger
   useEffect(() => {
     setSelectedKeys(new Set());
   }, [page]);
@@ -209,7 +209,7 @@ function PendingMatchesInner() {
                     </Table.Cell>
                     <Table.Cell className="text-center">
                       <Link
-                        href={`/asset/${m.leftId}`}
+                        href={`/assets/${m.leftId}`}
                         className="inline-flex justify-center"
                       >
                         <img
@@ -235,7 +235,7 @@ function PendingMatchesInner() {
                     </Table.Cell>
                     <Table.Cell className="text-center">
                       <Link
-                        href={`/asset/${m.rightId}`}
+                        href={`/assets/${m.rightId}`}
                         className="inline-flex justify-center"
                       >
                         <img

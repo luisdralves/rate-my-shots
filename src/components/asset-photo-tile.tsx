@@ -43,7 +43,7 @@ export function AssetPhotoTile({
 
   return (
     <Link
-      href={`/asset/${id}`}
+      href={`/assets/${id}`}
       className="group relative block overflow-hidden rounded-lg shadow-sm transition-shadow duration-200 hover:shadow-2xl hover:shadow-black/30"
     >
       <img

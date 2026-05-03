@@ -15,7 +15,7 @@ export function HeadToHead({ data }: { data: HeadToHeadEntry[] }) {
         {data.map((h2h) => (
           <Link
             key={h2h.opponentId}
-            href={`/asset/${h2h.opponentId}`}
+            href={`/assets/${h2h.opponentId}`}
             className="flex flex-col items-center gap-1.5 p-2 rounded-lg hover:bg-default transition-colors"
           >
             <img

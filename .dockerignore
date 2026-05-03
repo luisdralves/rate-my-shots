@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+.vscode
+data
+*.log
+.env
+.env.local
+.env.*.local
+.heroui-docs
+.claude

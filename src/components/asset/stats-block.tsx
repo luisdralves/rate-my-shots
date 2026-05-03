@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { WinTrendDisplay } from "@/components/asset/win-trend";
 import type { WinTrend } from "@/lib/asset-queries";
 import {
@@ -40,7 +41,14 @@ function ExifLine({
 
   return (
     <div className="flex flex-col gap-1 text-sm font-mono text-muted">
-      {lensModel && <span>{lensModel}</span>}
+      {lensModel && (
+        <Link
+          href={`/lenses/${encodeURIComponent(lensModel)}`}
+          className="hover:underline w-fit"
+        >
+          {lensModel}
+        </Link>
+      )}
       {exifParts.length > 0 && <span>{exifParts.join(" \u2022 ")}</span>}
     </div>
   );

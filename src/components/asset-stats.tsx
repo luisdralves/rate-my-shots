@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   formatElo,
   formatExposureTime,
@@ -44,9 +45,12 @@ export function AssetStats({ asset }: { asset: PairingAsset }) {
 
       {/* Lens */}
       {asset.lensModel && (
-        <span className="text-xs text-muted/60 truncate max-w-full">
+        <Link
+          href={`/lenses/${encodeURIComponent(asset.lensModel)}`}
+          className="text-xs text-muted/60 truncate max-w-full hover:text-muted hover:underline"
+        >
           {asset.lensModel}
-        </span>
+        </Link>
       )}
     </div>
   );

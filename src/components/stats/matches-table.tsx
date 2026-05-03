@@ -17,7 +17,7 @@ function MatchRows({ matches }: { matches: MatchEntry[] }) {
         <Table.Row key={match.id}>
           <Table.Cell className="text-center">
             <Link
-              href={`/asset/${match.leftId}`}
+              href={`/assets/${match.leftId}`}
               className="inline-flex justify-center"
             >
               <img
@@ -43,7 +43,7 @@ function MatchRows({ matches }: { matches: MatchEntry[] }) {
           </Table.Cell>
           <Table.Cell className="text-center">
             <Link
-              href={`/asset/${match.rightId}`}
+              href={`/assets/${match.rightId}`}
               className="inline-flex justify-center"
             >
               <img

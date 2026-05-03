@@ -18,7 +18,7 @@ export function GalleryPhotoTile({ photo }: { photo: ExportPhoto }) {
 
   return (
     <Link
-      href={`/asset/${photo.id}`}
+      href={`/assets/${photo.id}`}
       className="group relative block overflow-hidden rounded-lg shadow-sm transition-shadow duration-200 hover:shadow-2xl hover:shadow-black/30"
     >
       <img

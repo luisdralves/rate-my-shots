@@ -49,7 +49,7 @@ export function LensTable({ data }: { data: LensStats[] }) {
                   </Table.Cell>
                   <Table.Cell className="flex justify-center">
                     <Link
-                      href={`/asset/${lens.bestAssetId}`}
+                      href={`/assets/${lens.bestAssetId}`}
                       className="inline-flex justify-center"
                     >
                       <img

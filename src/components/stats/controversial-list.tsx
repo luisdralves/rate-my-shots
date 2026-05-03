@@ -16,7 +16,7 @@ export function ControversialList({ data }: { data: ControversialEntry[] }) {
         {data.map((entry) => (
           <Link
             key={entry.id}
-            href={`/asset/${entry.id}`}
+            href={`/assets/${entry.id}`}
             className="flex flex-col items-center gap-1.5 p-2 rounded-lg hover:bg-default transition-colors"
           >
             <div className="flex items-center justify-center w-full h-24">

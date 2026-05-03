@@ -14,7 +14,7 @@ export function EloNeighbors({ data }: { data: EloNeighbor[] }) {
         {data.map((n) => (
           <Link
             key={n.id}
-            href={`/asset/${n.id}`}
+            href={`/assets/${n.id}`}
             className="flex flex-col items-center gap-1 p-2 rounded-lg hover:bg-default transition-colors"
           >
             <img

@@ -57,7 +57,13 @@ export function EloChart({
       </h3>
       <div ref={containerRef} className="w-full">
         {width > 0 && (
-          <svg width={width} height={HEIGHT}>
+          <svg
+            width={width}
+            height={HEIGHT}
+            role="img"
+            aria-label="ELO over time"
+          >
+            <title>ELO over time</title>
             {/* Grid lines */}
             {[0, 0.25, 0.5, 0.75, 1].map((pct) => {
               const y = PAD_Y + chartH - pct * chartH;
