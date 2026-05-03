@@ -1,9 +1,28 @@
+name: rate-my-shots
+
 services:
   app:
-    build: .
+    build:
+      context: .
+      extra_hosts:
+        - "host.docker.internal:host-gateway"
+      args:
+        IMMICH_URL: ${IMMICH_URL}
+        IMMICH_ALBUM_ID: ${IMMICH_ALBUM_ID}
+      secrets:
+        - immich_api_key
+        - admin_password_hash
     ports:
       - "${HOST_PORT:-3000}:3000"
     volumes:
-      - ./data:/app/data
+      - "${DATA_DIR:-./data}:/app/data"
     env_file: .env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     restart: unless-stopped
+
+secrets:
+  immich_api_key:
+    environment: IMMICH_API_KEY
+  admin_password_hash:
+    environment: ADMIN_PASSWORD_HASH

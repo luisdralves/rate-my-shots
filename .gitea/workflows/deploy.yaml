@@ -1,0 +1,54 @@
+name: Build and Deploy
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    container:
+      image: docker:latest
+      volumes:
+        - /opt/rate-my-shots:/deploy
+    steps:
+      - name: Install dependencies
+        run: apk add --no-cache git nodejs
+
+      - uses: actions/checkout@v4
+
+      - name: Copy source to deploy directory
+        run: |
+          rm -rf /deploy/build
+          cp -r . /deploy/build
+
+      - name: Stage live database for build
+        run: |
+          if [ -f /deploy/data/rate-my-shots.db ]; then
+            cp /deploy/data/rate-my-shots.db /deploy/build/.build-db.sqlite
+          else
+            touch /deploy/build/.build-db.sqlite
+          fi
+
+      - name: Create .env file
+        working-directory: /deploy/build
+        run: |
+          cat > .env << 'EOF'
+          HOST_PORT=${{ vars.HOST_PORT }}
+          IMMICH_URL=${{ vars.IMMICH_URL }}
+          IMMICH_ALBUM_ID=${{ vars.IMMICH_ALBUM_ID }}
+          IMMICH_API_KEY=${{ secrets.IMMICH_API_KEY }}
+          ADMIN_PASSWORD_HASH=${{ secrets.ADMIN_PASSWORD_HASH }}
+          DATABASE_PATH=/app/data/rate-my-shots.db
+          DATA_DIR=/opt/rate-my-shots/data
+          EOF
+
+      - name: Build and deploy
+        working-directory: /deploy/build
+        run: |
+          docker compose build
+          docker compose up -d
+
+      - name: Cleanup
+        run: rm -rf /deploy/build
