@@ -53,7 +53,7 @@ export function LensTable({ data }: { data: LensStats[] }) {
                       className="inline-flex justify-center"
                     >
                       <img
-                        src={`/img/${lens.bestAssetId}`}
+                        src={`/img/${lens.bestAssetId}?size=thumbnail`}
                         alt=""
                         className="h-8 rounded object-contain"
                         style={{ aspectRatio: lens.bestAssetAspectRatio }}

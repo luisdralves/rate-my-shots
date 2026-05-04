@@ -129,7 +129,7 @@ function LensPortraitCard({
       <div className="flex items-start gap-3">
         {item.portrait ? (
           <img
-            src={`/img/${item.portrait.assetId}`}
+            src={`/img/${item.portrait.assetId}?size=thumbnail`}
             alt=""
             className="h-20 rounded object-contain shrink-0"
             style={{ aspectRatio: item.portrait.aspectRatio }}

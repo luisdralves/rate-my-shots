@@ -18,7 +18,7 @@ export function EloNeighbors({ data }: { data: EloNeighbor[] }) {
             className="flex flex-col items-center gap-1 p-2 rounded-lg hover:bg-default transition-colors"
           >
             <img
-              src={`/img/${n.id}`}
+              src={`/img/${n.id}?size=thumbnail`}
               alt=""
               className="h-16 rounded object-contain"
               style={{ aspectRatio: n.aspectRatio }}

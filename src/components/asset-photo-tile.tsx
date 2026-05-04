@@ -47,7 +47,7 @@ export function AssetPhotoTile({
       className="group relative block overflow-hidden rounded-lg shadow-sm transition-shadow duration-200 hover:shadow-2xl hover:shadow-black/30"
     >
       <img
-        src={`/img/${id}`}
+        src={`/img/${id}?size=thumbnail`}
         alt=""
         width={width}
         height={height}

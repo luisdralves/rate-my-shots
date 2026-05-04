@@ -21,7 +21,7 @@ function MatchRows({ matches }: { matches: MatchEntry[] }) {
               className="inline-flex justify-center"
             >
               <img
-                src={`/img/${match.leftId}`}
+                src={`/img/${match.leftId}?size=thumbnail`}
                 alt=""
                 className="h-8 rounded object-contain"
                 style={{ aspectRatio: match.leftAspectRatio }}
@@ -47,7 +47,7 @@ function MatchRows({ matches }: { matches: MatchEntry[] }) {
               className="inline-flex justify-center"
             >
               <img
-                src={`/img/${match.rightId}`}
+                src={`/img/${match.rightId}?size=thumbnail`}
                 alt=""
                 className="h-8 rounded object-contain"
                 style={{ aspectRatio: match.rightAspectRatio }}

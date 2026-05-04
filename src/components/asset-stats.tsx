@@ -12,7 +12,7 @@ export function AssetStats({ asset }: { asset: PairingAsset }) {
   const losses = asset.matchesProvisional - asset.winsProvisional;
 
   return (
-    <div className="flex flex-col items-center gap-2 max-w-xs">
+    <div className="flex flex-col items-center gap-2 w-full">
       {/* ELO + Record */}
       <div className="flex items-center gap-3">
         <span className="text-2xl font-bold tabular-nums tracking-tight">
@@ -32,7 +32,7 @@ export function AssetStats({ asset }: { asset: PairingAsset }) {
       </div>
 
       {/* EXIF row */}
-      <div className="text-xs font-mono text-muted">
+      <div className="text-xs font-mono text-muted text-center break-words">
         {[
           asset.focalLength && formatFocalLength(asset.focalLength),
           asset.fNumber && formatFNumber(asset.fNumber),
@@ -47,7 +47,7 @@ export function AssetStats({ asset }: { asset: PairingAsset }) {
       {asset.lensModel && (
         <Link
           href={`/lenses/${encodeURIComponent(asset.lensModel)}`}
-          className="text-xs text-muted/60 truncate max-w-full hover:text-muted hover:underline"
+          className="text-xs text-muted/60 text-center break-words hover:text-muted hover:underline"
         >
           {asset.lensModel}
         </Link>

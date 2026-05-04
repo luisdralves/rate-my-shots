@@ -19,7 +19,7 @@ export function HeadToHead({ data }: { data: HeadToHeadEntry[] }) {
             className="flex flex-col items-center gap-1.5 p-2 rounded-lg hover:bg-default transition-colors"
           >
             <img
-              src={`/img/${h2h.opponentId}`}
+              src={`/img/${h2h.opponentId}?size=thumbnail`}
               alt=""
               className="h-16 rounded object-contain"
               style={{ aspectRatio: h2h.opponentAspectRatio }}

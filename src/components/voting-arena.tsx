@@ -3,7 +3,10 @@
 import { Kbd, Spinner } from "@heroui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import useSWRMutation from "swr/mutation";
-import { calculateEqualArea } from "@/lib/equal-area";
+import {
+  calculateEqualAreaColumn,
+  calculateEqualAreaRow,
+} from "@/lib/equal-area";
 import { humanizeErrorCode, readErrorCode } from "@/lib/error-messages";
 import type { PairingResult } from "@/lib/pairing";
 import { thumbhashToUrl } from "@/lib/thumbhash-url";
@@ -11,9 +14,8 @@ import type { VoteResult } from "@/lib/vote";
 import { AssetStats } from "./asset-stats";
 
 const isDev = process.env.NODE_ENV === "development";
-const GAP = 32; // px between images
-const STATS_HEIGHT = 120; // height reserved for kbd + stats below images
-const PADDING = 32; // vertical padding
+const DESKTOP_BREAKPOINT = 1024;
+const FULLSIZE_BREAKPOINT = 6000;
 
 async function postVote(
   _key: string,
@@ -38,6 +40,9 @@ export function VotingArena({
   const [pairing, setPairing] = useState(initialPairing);
   const loadedRef = useRef<Set<string>>(new Set());
   const [bothLoaded, setBothLoaded] = useState(false);
+  const [orientation, setOrientation] = useState<"row" | "column">("row");
+  const [isDesktop, setIsDesktop] = useState(false);
+  const [fullsize, setFullsize] = useState(false);
   const [dimensions, setDimensions] = useState({
     w1: 0,
     h1: 0,
@@ -89,17 +94,32 @@ export function VotingArena({
     function recalculate() {
       if (!containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
-      const totalWidth = rect.width - PADDING * 2;
-      const maxHeight = rect.height - STATS_HEIGHT - PADDING * 2;
+      const isLandscape = window.innerWidth > window.innerHeight;
+      const orient: "row" | "column" = isLandscape ? "row" : "column";
+      setOrientation(orient);
+      setIsDesktop(window.innerWidth >= DESKTOP_BREAKPOINT);
+      setFullsize(window.innerWidth > FULLSIZE_BREAKPOINT);
 
-      const dims = calculateEqualArea(
-        totalWidth,
-        maxHeight,
-        pairing.assetA.aspectRatio,
-        pairing.assetB.aspectRatio,
-        GAP,
-      );
-      setDimensions(dims);
+      const padding = isLandscape ? 32 : 12;
+      const gap = isLandscape ? 32 : 12;
+      const statsHeight = isLandscape ? 120 : 180;
+
+      const r1 = pairing.assetA.aspectRatio;
+      const r2 = pairing.assetB.aspectRatio;
+
+      if (orient === "row") {
+        const totalWidth = rect.width - padding * 2;
+        const maxHeight = rect.height - statsHeight - padding * 2;
+        setDimensions(
+          calculateEqualAreaRow(totalWidth, maxHeight, r1, r2, gap),
+        );
+      } else {
+        const maxWidth = rect.width - padding * 2;
+        const totalHeight = rect.height - statsHeight - padding * 2;
+        setDimensions(
+          calculateEqualAreaColumn(maxWidth, totalHeight, r1, r2, gap),
+        );
+      }
     }
 
     recalculate();
@@ -107,8 +127,9 @@ export function VotingArena({
     return () => window.removeEventListener("resize", recalculate);
   }, [pairing.assetA.aspectRatio, pairing.assetB.aspectRatio]);
 
-  // Keyboard controls
+  // Keyboard controls — desktop only (no virtual keyboards triggering accidental votes)
   useEffect(() => {
+    if (!isDesktop) return;
     const handler = (e: KeyboardEvent) => {
       if (isMutating || (!isDev && !bothLoaded)) return;
       if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
@@ -120,6 +141,7 @@ export function VotingArena({
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, [
+    isDesktop,
     trigger,
     isMutating,
     bothLoaded,
@@ -133,100 +155,112 @@ export function VotingArena({
     trigger({ pairingUuid: pairing.uuid, winnerId });
   }
 
+  const isRow = orientation === "row";
+  const disabled = isMutating || (!isDev && !bothLoaded);
+  const imgSize = fullsize ? "fullsize" : "preview";
+
+  function ContestantButton({ side }: { side: "A" | "B" }) {
+    const asset = side === "A" ? pairing.assetA : pairing.assetB;
+    const placeholder = side === "A" ? placeholderA : placeholderB;
+    const ref = side === "A" ? imgRefA : imgRefB;
+    const w = side === "A" ? dimensions.w1 : dimensions.w2;
+    const h = side === "A" ? dimensions.h1 : dimensions.h2;
+
+    return (
+      <button
+        type="button"
+        onClick={() => vote(asset.id)}
+        disabled={disabled}
+        className="relative cursor-pointer transition-opacity hover:opacity-90 disabled:cursor-wait"
+      >
+        {placeholder && !bothLoaded && (
+          <img
+            src={placeholder}
+            alt=""
+            style={{ width: w, height: h }}
+            className="rounded-lg absolute inset-0"
+          />
+        )}
+        <img
+          ref={ref}
+          key={asset.id}
+          src={`${asset.thumbnailUrl}?size=${imgSize}`}
+          alt={`Contestant ${side}`}
+          onLoad={() => markLoaded(asset.id)}
+          style={{ width: w, height: h }}
+          className={`rounded-lg object-contain transition-opacity duration-150 ${bothLoaded ? "opacity-100" : "opacity-0"}`}
+          draggable={false}
+        />
+      </button>
+    );
+  }
+
+  function HintArrows({ side }: { side: "A" | "B" }) {
+    const isLeft = side === "A";
+    if (isRow) {
+      return (
+        <div className="flex items-center gap-2">
+          <Kbd>
+            <Kbd.Content>{isLeft ? "A" : "D"}</Kbd.Content>
+          </Kbd>
+          <Kbd>
+            <Kbd.Content>{isLeft ? "←" : "→"}</Kbd.Content>
+          </Kbd>
+        </div>
+      );
+    }
+    // Column (mobile): just an arrow indicating which image this corresponds to
+    return (
+      <span className="text-muted text-xl leading-none select-none">
+        {isLeft ? "↑" : "↓"}
+      </span>
+    );
+  }
+
+  function StatsColumn({ side }: { side: "A" | "B" }) {
+    const asset = side === "A" ? pairing.assetA : pairing.assetB;
+    const w = side === "A" ? dimensions.w1 : dimensions.w2;
+
+    return (
+      <div
+        className={`flex flex-col items-center gap-2 ${isRow ? "" : "min-w-0"}`}
+        style={isRow ? { width: w } : undefined}
+      >
+        <HintArrows side={side} />
+        <AssetStats asset={asset} />
+      </div>
+    );
+  }
+
   return (
     <div ref={containerRef} className="flex flex-col flex-1 overflow-hidden">
-      {/* Images row — items-end so images align at the bottom */}
-      <div className="flex flex-1 items-end justify-center gap-8 px-8 pb-4">
-        <button
-          type="button"
-          onClick={() => vote(pairing.assetA.id)}
-          disabled={isMutating || (!isDev && !bothLoaded)}
-          className="relative cursor-pointer transition-opacity hover:opacity-90 disabled:cursor-wait"
-        >
-          {placeholderA && !bothLoaded && (
-            <img
-              src={placeholderA}
-              alt=""
-              style={{ width: dimensions.w1, height: dimensions.h1 }}
-              className="rounded-lg absolute inset-0"
-            />
-          )}
-          <img
-            ref={imgRefA}
-            key={pairing.assetA.id}
-            src={pairing.assetA.thumbnailUrl}
-            alt="Left contestant"
-            onLoad={() => markLoaded(pairing.assetA.id)}
-            style={{ width: dimensions.w1, height: dimensions.h1 }}
-            className={`rounded-lg object-contain transition-opacity duration-150 ${bothLoaded ? "opacity-100" : "opacity-0"}`}
-            draggable={false}
-          />
-        </button>
-
-        <div className="text-muted text-2xl font-bold select-none pb-4">vs</div>
-
-        <button
-          type="button"
-          onClick={() => vote(pairing.assetB.id)}
-          disabled={isMutating || (!isDev && !bothLoaded)}
-          className="relative cursor-pointer transition-opacity hover:opacity-90 disabled:cursor-wait"
-        >
-          {placeholderB && !bothLoaded && (
-            <img
-              src={placeholderB}
-              alt=""
-              style={{ width: dimensions.w2, height: dimensions.h2 }}
-              className="rounded-lg absolute inset-0"
-            />
-          )}
-          <img
-            ref={imgRefB}
-            key={pairing.assetB.id}
-            src={pairing.assetB.thumbnailUrl}
-            alt="Right contestant"
-            onLoad={() => markLoaded(pairing.assetB.id)}
-            style={{ width: dimensions.w2, height: dimensions.h2 }}
-            className={`rounded-lg object-contain transition-opacity duration-150 ${bothLoaded ? "opacity-100" : "opacity-0"}`}
-            draggable={false}
-          />
-        </button>
+      <div
+        className={`flex flex-1 justify-center px-3 sm:px-8 pb-2 sm:pb-4 ${
+          isRow ? "flex-row items-end gap-8" : "flex-col items-center gap-3"
+        }`}
+      >
+        <ContestantButton side="A" />
+        {isRow && (
+          <div className="text-muted text-2xl font-bold select-none pb-4">
+            vs
+          </div>
+        )}
+        <ContestantButton side="B" />
       </div>
 
-      {/* Stats row — fixed at bottom, both columns aligned */}
-      <div className="flex justify-center gap-8 px-8 pb-4">
-        <div
-          className="flex flex-col items-center gap-2"
-          style={{ width: dimensions.w1 }}
-        >
-          <div className="flex items-center gap-2">
-            <Kbd>
-              <Kbd.Content>A</Kbd.Content>
-            </Kbd>
-            <Kbd>
-              <Kbd.Content>←</Kbd.Content>
-            </Kbd>
-          </div>
-          <AssetStats asset={pairing.assetA} />
+      {/* Stats row */}
+      {isRow ? (
+        <div className="flex justify-center gap-8 px-8 pb-4">
+          <StatsColumn side="A" />
+          <div className="w-8" />
+          <StatsColumn side="B" />
         </div>
-
-        {/* Spacer matching the "vs" divider */}
-        <div className="w-8" />
-
-        <div
-          className="flex flex-col items-center gap-2"
-          style={{ width: dimensions.w2 }}
-        >
-          <div className="flex items-center gap-2">
-            <Kbd>
-              <Kbd.Content>D</Kbd.Content>
-            </Kbd>
-            <Kbd>
-              <Kbd.Content>→</Kbd.Content>
-            </Kbd>
-          </div>
-          <AssetStats asset={pairing.assetB} />
+      ) : (
+        <div className="grid grid-cols-2 gap-3 px-3 pb-3">
+          <StatsColumn side="A" />
+          <StatsColumn side="B" />
         </div>
-      </div>
+      )}
 
       {/* Status bar */}
       <div className="flex items-center justify-center h-8 pb-2">

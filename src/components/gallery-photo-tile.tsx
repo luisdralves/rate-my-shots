@@ -22,7 +22,7 @@ export function GalleryPhotoTile({ photo }: { photo: ExportPhoto }) {
       className="group relative block overflow-hidden rounded-lg shadow-sm transition-shadow duration-200 hover:shadow-2xl hover:shadow-black/30"
     >
       <img
-        src={`/img/${photo.id}`}
+        src={`/img/${photo.id}?size=thumbnail`}
         alt=""
         width={photo.width}
         height={photo.height}

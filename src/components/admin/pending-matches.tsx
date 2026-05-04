@@ -218,7 +218,7 @@ function PendingMatchesInner() {
                         className="inline-flex justify-center"
                       >
                         <img
-                          src={`/img/${m.leftId}`}
+                          src={`/img/${m.leftId}?size=thumbnail`}
                           alt=""
                           className="h-8 rounded object-contain"
                           style={{ aspectRatio: m.leftAspectRatio }}
@@ -244,7 +244,7 @@ function PendingMatchesInner() {
                         className="inline-flex justify-center"
                       >
                         <img
-                          src={`/img/${m.rightId}`}
+                          src={`/img/${m.rightId}?size=thumbnail`}
                           alt=""
                           className="h-8 rounded object-contain"
                           style={{ aspectRatio: m.rightAspectRatio }}

@@ -42,7 +42,7 @@ export default async function LensPage({
         {portrait && (
           <div className="flex flex-col gap-2">
             <img
-              src={`/img/${portrait.assetId}`}
+              src={`/img/${portrait.assetId}?size=thumbnail`}
               alt={`Portrait of ${detail.lensModel}`}
               className="max-h-96 rounded-lg object-contain"
               style={{ aspectRatio: portrait.aspectRatio }}

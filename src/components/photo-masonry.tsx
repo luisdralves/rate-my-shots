@@ -2,13 +2,16 @@
 
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
-const GAP = 16;
+const LG_BREAKPOINT = 1024;
+const GAP_DESKTOP = 16;
+const GAP_MOBILE = 8;
 
 function getColumnCount(width: number) {
-  if (width >= 1024) return 4;
-  if (width >= 768) return 3;
-  if (width >= 640) return 2;
-  return 1;
+  return width >= LG_BREAKPOINT ? 4 : 3;
+}
+
+function getGap(width: number) {
+  return width >= LG_BREAKPOINT ? GAP_DESKTOP : GAP_MOBILE;
 }
 
 export interface MasonryItem {
@@ -32,6 +35,7 @@ function assignToColumns<T extends MasonryItem>(
   items: T[],
   columnCount: number,
   columnWidth: number,
+  gap: number,
 ): ColumnCache<T> {
   const needsReset = !cache || cache.columns.length !== columnCount;
 
@@ -48,7 +52,7 @@ function assignToColumns<T extends MasonryItem>(
           col.height < min.height ? col : min,
         );
         shortest.items.push(item);
-        shortest.height += (item.height / item.width) * columnWidth + GAP;
+        shortest.height += (item.height / item.width) * columnWidth + gap;
       }
     }
 
@@ -69,7 +73,7 @@ function assignToColumns<T extends MasonryItem>(
         col.height < min.height ? col : min,
       );
       shortest.items.push(item);
-      shortest.height += (item.height / item.width) * columnWidth + GAP;
+      shortest.height += (item.height / item.width) * columnWidth + gap;
     }
 
     return { columns, itemCount: items.length };
@@ -100,6 +104,7 @@ export function PhotoMasonry<T extends MasonryItem>({
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const [columnCount, setColumnCount] = useState(4);
   const [columnWidth, setColumnWidth] = useState(0);
+  const [gap, setGap] = useState(GAP_DESKTOP);
   const cacheRef = useRef<ColumnCache<T> | null>(null);
 
   const columns = useMemo(() => {
@@ -108,10 +113,11 @@ export function PhotoMasonry<T extends MasonryItem>({
       items,
       columnCount,
       columnWidth,
+      gap,
     );
     cacheRef.current = result;
     return result.columns;
-  }, [items, columnCount, columnWidth]);
+  }, [items, columnCount, columnWidth, gap]);
 
   useEffect(() => {
     if (!gridRef.current) return;
@@ -119,9 +125,11 @@ export function PhotoMasonry<T extends MasonryItem>({
     const measure = () => {
       if (!gridRef.current) return;
       const count = getColumnCount(window.innerWidth);
+      const g = getGap(window.innerWidth);
       setColumnCount(count);
+      setGap(g);
       const gridWidth = gridRef.current.offsetWidth;
-      const width = (gridWidth - (count - 1) * GAP) / count;
+      const width = (gridWidth - (count - 1) * g) / count;
       setColumnWidth(width);
     };
 
@@ -149,15 +157,15 @@ export function PhotoMasonry<T extends MasonryItem>({
   return (
     <div
       ref={gridRef}
-      className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
-      style={{ gap: GAP }}
+      className="grid grid-cols-3 lg:grid-cols-4"
+      style={{ gap }}
     >
       {columns.map((column, colIdx) => (
         <div
           // biome-ignore lint/suspicious/noArrayIndexKey: column indices are stable
           key={colIdx}
           className="flex flex-col"
-          style={{ gap: GAP }}
+          style={{ gap }}
         >
           {column.items.map((item) => (
             <div key={item.id}>{renderItem(item)}</div>

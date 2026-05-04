@@ -21,7 +21,7 @@ export function UpsetsList({ data }: { data: UpsetEntry[] }) {
             {/* Thumbnails at the edges */}
             <Link href={`/assets/${upset.winnerId}`} className="inline-flex">
               <img
-                src={`/img/${upset.winnerId}`}
+                src={`/img/${upset.winnerId}?size=thumbnail`}
                 alt=""
                 className="h-18 rounded object-contain"
                 style={{ aspectRatio: upset.winnerAspectRatio }}
@@ -29,7 +29,7 @@ export function UpsetsList({ data }: { data: UpsetEntry[] }) {
             </Link>
             <Link href={`/assets/${upset.loserId}`} className="inline-flex">
               <img
-                src={`/img/${upset.loserId}`}
+                src={`/img/${upset.loserId}?size=thumbnail`}
                 alt=""
                 className="h-18 rounded object-contain"
                 style={{ aspectRatio: upset.loserAspectRatio }}

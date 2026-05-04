@@ -58,7 +58,7 @@ export function AssetMatchHistory({
                       className="inline-flex justify-center"
                     >
                       <img
-                        src={`/img/${match.opponentId}`}
+                        src={`/img/${match.opponentId}?size=thumbnail`}
                         alt=""
                         className="h-8 rounded object-contain"
                         style={{ aspectRatio: match.opponentAspectRatio }}

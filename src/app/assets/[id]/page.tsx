@@ -52,7 +52,7 @@ export default async function AssetPage({
       {/* Blurred background */}
       <div className="absolute inset-0 overflow-hidden -z-10">
         <img
-          src={`/img/${asset.id}`}
+          src={`/img/${asset.id}?size=thumbnail`}
           alt=""
           className="w-full h-full object-cover blur-3xl opacity-20 scale-110"
         />
@@ -63,7 +63,7 @@ export default async function AssetPage({
         {isHorizontal ? (
           <div className="flex flex-col gap-8">
             <img
-              src={`/img/${asset.id}`}
+              src={`/img/${asset.id}?size=fullsize`}
               alt=""
               className="w-full rounded-lg object-contain"
               style={{ aspectRatio: asset.aspectRatio }}
@@ -73,7 +73,7 @@ export default async function AssetPage({
         ) : (
           <div className="flex flex-col md:flex-row gap-8 items-center md:items-start">
             <img
-              src={`/img/${asset.id}`}
+              src={`/img/${asset.id}?size=fullsize`}
               alt=""
               className="max-h-[32rem] rounded-lg object-contain"
               style={{ aspectRatio: asset.aspectRatio }}

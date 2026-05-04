@@ -28,7 +28,7 @@ export default async function LensIndexPage() {
                 <div className="flex items-start gap-3">
                   {portrait ? (
                     <img
-                      src={`/img/${portrait.assetId}`}
+                      src={`/img/${portrait.assetId}?size=thumbnail`}
                       alt=""
                       className="h-20 rounded object-contain shrink-0"
                       style={{ aspectRatio: portrait.aspectRatio }}
