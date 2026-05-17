@@ -4,8 +4,6 @@ import { assets, eloHistory, matches, pairings } from "@/db/schema";
 import { calculateElo } from "./elo";
 import { ApiError } from "./errors";
 
-const PAGE_SIZE = 20;
-
 export interface PendingMatchEntry {
   id: number;
   leftId: string;
@@ -18,26 +16,74 @@ export interface PendingMatchEntry {
   winnerEloAfter: number;
   loserEloAfter: number;
   eloDelta: number;
-  voterIp: string;
   createdAt: string;
 }
 
-export async function getPendingMatches(
-  page = 0,
-  limit = PAGE_SIZE,
-): Promise<PendingMatchEntry[]> {
-  const left = db
+export interface PendingMatchGroup {
+  firstMatchId: number;
+  voterIp: string;
+  count: number;
+  firstSeenAt: string;
+  lastSeenAt: string;
+}
+
+async function listPendingMatchSummaries() {
+  return db
     .select({
-      id: assets.id,
-      aspectRatio: assets.aspectRatio,
+      id: matches.id,
+      voterIp: pairings.voterIp,
+      createdAt: matches.createdAt,
     })
+    .from(matches)
+    .innerJoin(pairings, eq(matches.pairingUuid, pairings.uuid))
+    .where(eq(matches.verified, false))
+    .orderBy(asc(matches.createdAt));
+}
+
+function groupConsecutiveByIp(
+  rows: { id: number; voterIp: string; createdAt: string }[],
+): PendingMatchGroup[] {
+  const groups: PendingMatchGroup[] = [];
+  for (const row of rows) {
+    const last = groups[groups.length - 1];
+    if (last && last.voterIp === row.voterIp) {
+      last.count++;
+      last.lastSeenAt = row.createdAt;
+    } else {
+      groups.push({
+        firstMatchId: row.id,
+        voterIp: row.voterIp,
+        count: 1,
+        firstSeenAt: row.createdAt,
+        lastSeenAt: row.createdAt,
+      });
+    }
+  }
+  return groups;
+}
+
+export async function getPendingMatchGroups(): Promise<{
+  groups: PendingMatchGroup[];
+  totalMatches: number;
+}> {
+  const summaries = await listPendingMatchSummaries();
+  return {
+    groups: groupConsecutiveByIp(summaries),
+    totalMatches: summaries.length,
+  };
+}
+
+async function fetchPendingMatchesByIds(
+  matchIds: number[],
+): Promise<PendingMatchEntry[]> {
+  if (matchIds.length === 0) return [];
+
+  const left = db
+    .select({ id: assets.id, aspectRatio: assets.aspectRatio })
     .from(assets)
     .as("left");
   const right = db
-    .select({
-      id: assets.id,
-      aspectRatio: assets.aspectRatio,
-    })
+    .select({ id: assets.id, aspectRatio: assets.aspectRatio })
     .from(assets)
     .as("right");
 
@@ -51,17 +97,22 @@ export async function getPendingMatches(
       winnerId: matches.winnerId,
       winnerEloBefore: matches.winnerEloBefore,
       loserEloBefore: matches.loserEloBefore,
-      voterIp: pairings.voterIp,
       createdAt: matches.createdAt,
     })
     .from(matches)
     .innerJoin(pairings, eq(matches.pairingUuid, pairings.uuid))
     .innerJoin(left, eq(pairings.assetAId, left.id))
     .innerJoin(right, eq(pairings.assetBId, right.id))
-    .where(eq(matches.verified, false))
-    .orderBy(asc(matches.createdAt))
-    .limit(limit)
-    .offset(page * limit);
+    .where(
+      and(
+        eq(matches.verified, false),
+        sql`${matches.id} IN (${sql.join(
+          matchIds.map((id) => sql`${id}`),
+          sql`, `,
+        )})`,
+      ),
+    )
+    .orderBy(asc(matches.createdAt));
 
   return rows.map((r) => {
     const { newWinnerElo, newLoserElo } = calculateElo(
@@ -77,12 +128,33 @@ export async function getPendingMatches(
   });
 }
 
-export async function getPendingCount(): Promise<number> {
-  const [row] = await db
-    .select({ count: sql<number>`COUNT(*)` })
-    .from(matches)
-    .where(eq(matches.verified, false));
-  return row?.count ?? 0;
+function findGroupIds(
+  summaries: { id: number; voterIp: string }[],
+  firstMatchId: number,
+): number[] {
+  const startIdx = summaries.findIndex((s) => s.id === firstMatchId);
+  if (startIdx === -1) return [];
+  const voterIp = summaries[startIdx].voterIp;
+  const ids: number[] = [];
+  for (let i = startIdx; i < summaries.length; i++) {
+    if (summaries[i].voterIp !== voterIp) break;
+    ids.push(summaries[i].id);
+  }
+  return ids;
+}
+
+export async function getPendingGroupMatches(
+  firstMatchId: number,
+): Promise<PendingMatchEntry[]> {
+  const summaries = await listPendingMatchSummaries();
+  const ids = findGroupIds(summaries, firstMatchId);
+  return fetchPendingMatchesByIds(ids);
+}
+
+async function getOldestGroupIds(): Promise<number[]> {
+  const summaries = await listPendingMatchSummaries();
+  if (summaries.length === 0) return [];
+  return findGroupIds(summaries, summaries[0].id);
 }
 
 /**
@@ -171,20 +243,21 @@ async function approveMatch(matchId: number) {
   });
 }
 
-export async function approveOldestPending(): Promise<{
-  approvedId: number | null;
+export async function approveOldestGroup(): Promise<{
+  approvedCount: number;
 }> {
-  const [oldest] = await db
-    .select({ id: matches.id })
-    .from(matches)
-    .where(eq(matches.verified, false))
-    .orderBy(asc(matches.createdAt))
-    .limit(1);
+  // Each approval is its own transaction; a mid-group failure leaves prior
+  // approvals in place.
+  const ids = await getOldestGroupIds();
+  for (const id of ids) {
+    await approveMatch(id);
+  }
+  return { approvedCount: ids.length };
+}
 
-  if (!oldest) return { approvedId: null };
-
-  await approveMatch(oldest.id);
-  return { approvedId: oldest.id };
+export async function rejectOldestGroup(): Promise<{ rejectedCount: number }> {
+  const ids = await getOldestGroupIds();
+  return rejectMatches(ids);
 }
 
 export async function approveAllPending(): Promise<{ approvedCount: number }> {

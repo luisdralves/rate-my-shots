@@ -1,5 +1,5 @@
 import { isAdmin } from "@/lib/admin-auth";
-import { approveOldestPending } from "@/lib/admin-matches";
+import { rejectOldestGroup } from "@/lib/admin-matches";
 import { errorResponse, unknownToResponse } from "@/lib/errors";
 
 export async function POST() {
@@ -8,7 +8,7 @@ export async function POST() {
   }
 
   try {
-    const result = await approveOldestPending();
+    const result = await rejectOldestGroup();
     return Response.json(result);
   } catch (e) {
     return unknownToResponse(e);
