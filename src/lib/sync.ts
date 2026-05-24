@@ -1,9 +1,10 @@
-import { eq, inArray } from "drizzle-orm";
+import { desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { assets } from "@/db/schema";
 import { fetchAlbumAssets, type ImmichAsset } from "./immich";
+import { bucketByPercentileRank, getStarShiftAt } from "./star-sync";
 
-const STAR_TO_ELO: Record<number, number> = {
+const STATIC_STAR_TO_ELO: Record<number, number> = {
   1: 1200,
   2: 1350,
   3: 1500,
@@ -20,9 +21,51 @@ function parseExposureTime(raw: string | null): number | null {
   return Number.parseFloat(raw) || null;
 }
 
-function assetToRow(asset: ImmichAsset) {
+function median(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0
+    ? (sorted[mid - 1] + sorted[mid]) / 2
+    : sorted[mid];
+}
+
+// After the calibration shift, anchor a new asset's ELO at the median of the
+// percentile bucket its star rating now denotes — matching the semantics
+// `applyStarRatings` writes back to Immich.
+async function buildPostShiftAnchors(): Promise<Record<number, number>> {
+  const rows = await db
+    .select({ eloVerified: assets.eloVerified })
+    .from(assets)
+    .where(eq(assets.active, true))
+    .orderBy(desc(assets.eloVerified));
+
+  const total = rows.length;
+  const buckets: Record<number, number[]> = {
+    1: [],
+    2: [],
+    3: [],
+    4: [],
+    5: [],
+  };
+
+  rows.forEach((row, i) => {
+    const stars = bucketByPercentileRank(i, total);
+    buckets[stars].push(row.eloVerified);
+  });
+
+  const anchors: Record<number, number> = {};
+  for (const star of [1, 2, 3, 4, 5]) {
+    anchors[star] =
+      buckets[star].length > 0
+        ? median(buckets[star])
+        : STATIC_STAR_TO_ELO[star];
+  }
+  return anchors;
+}
+
+function assetToRow(asset: ImmichAsset, starToElo: Record<number, number>) {
   const exif = asset.exifInfo;
-  const initialElo = STAR_TO_ELO[exif.rating ?? 3] ?? 1500;
+  const initialElo = starToElo[exif.rating ?? 3] ?? 1500;
 
   return {
     id: asset.id,
@@ -47,11 +90,16 @@ export async function syncAssets() {
   const existing = await db.select({ id: assets.id }).from(assets);
   const existingIds = new Set(existing.map((a) => a.id));
 
+  const shiftedAt = await getStarShiftAt();
+  const starToElo = shiftedAt
+    ? await buildPostShiftAnchors()
+    : STATIC_STAR_TO_ELO;
+
   let inserted = 0;
   let updated = 0;
 
   for (const asset of immichAssets) {
-    const row = assetToRow(asset);
+    const row = assetToRow(asset, starToElo);
 
     if (existingIds.has(asset.id)) {
       // Update metadata + re-activate, but don't touch ELO or match counts

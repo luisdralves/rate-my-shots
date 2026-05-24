@@ -65,6 +65,11 @@ export const lensPortraits = sqliteTable("lens_portraits", {
   assetId: text("asset_id").notNull(),
 });
 
+export const meta = sqliteTable("meta", {
+  id: text().primaryKey().default("singleton"),
+  starShiftAt: text("star_shift_at"),
+});
+
 export const eloHistory = sqliteTable("elo_history", {
   id: integer().primaryKey({ autoIncrement: true }),
   assetId: text("asset_id")

@@ -1,6 +1,6 @@
-import { desc } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { assets } from "@/db/schema";
+import { assets, meta } from "@/db/schema";
 import { updateAssetRating } from "./immich";
 
 // Percentile thresholds matching a normal distribution.
@@ -12,6 +12,40 @@ const PERCENTILE_THRESHOLDS = [
   { stars: 4, upperBound: 0.9332 }, // next ~24%
   { stars: 5, upperBound: 1.0 }, // top ~7%
 ] as const;
+
+// Map a rank (0-indexed, descending Elo) to its star bucket given the total
+// population size. Used both when writing stars back to Immich and when
+// anchoring new asset Elos post-shift, so the two paths stay self-consistent.
+export function bucketByPercentileRank(
+  rank: number,
+  total: number,
+): 1 | 2 | 3 | 4 | 5 {
+  const percentileFromBottom = 1 - (rank + 0.5) / total;
+  return (
+    PERCENTILE_THRESHOLDS.find((t) => percentileFromBottom <= t.upperBound)
+      ?.stars ?? 3
+  );
+}
+
+export async function getStarShiftAt(): Promise<string | null> {
+  const [row] = await db
+    .select({ starShiftAt: meta.starShiftAt })
+    .from(meta)
+    .where(eq(meta.id, "singleton"));
+  return row?.starShiftAt ?? null;
+}
+
+async function markStarShifted(): Promise<void> {
+  const now = new Date().toISOString();
+  await db
+    .insert(meta)
+    .values({ id: "singleton", starShiftAt: now })
+    .onConflictDoUpdate({
+      target: meta.id,
+      // Only set on first apply — re-runs leave the original timestamp.
+      set: { starShiftAt: sql`COALESCE(${meta.starShiftAt}, ${now})` },
+    });
+}
 
 export interface StarMapping {
   assetId: string;
@@ -32,6 +66,7 @@ export async function computeStarRatings(): Promise<StarPreview> {
       eloVerified: assets.eloVerified,
     })
     .from(assets)
+    .where(eq(assets.active, true))
     .orderBy(desc(assets.eloVerified));
 
   const total = rows.length;
@@ -44,13 +79,8 @@ export async function computeStarRatings(): Promise<StarPreview> {
   };
   const mappings: StarMapping[] = [];
 
-  // rows are sorted descending by ELO, so rank 0 = highest, rank total-1 = lowest
-  // percentile-from-top = (rank + 0.5) / total → percentile-from-bottom = 1 - that
   rows.forEach((row, i) => {
-    const percentileFromBottom = 1 - (i + 0.5) / total;
-    const stars =
-      PERCENTILE_THRESHOLDS.find((t) => percentileFromBottom <= t.upperBound)
-        ?.stars ?? 3;
+    const stars = bucketByPercentileRank(i, total);
     buckets[stars]++;
     mappings.push({
       assetId: row.id,
@@ -85,6 +115,15 @@ export async function applyStarRatings(
         error: e instanceof Error ? e.message : String(e),
       });
     }
+  }
+
+  if (succeeded > 0) {
+    if (errors.length > 0) {
+      console.warn(
+        `applyStarRatings: partial apply — ${succeeded} succeeded, ${errors.length} failed; flipping star-shift flag based on partial success.`,
+      );
+    }
+    await markStarShifted();
   }
 
   return {
