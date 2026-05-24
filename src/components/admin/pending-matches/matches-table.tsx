@@ -36,11 +36,11 @@ export function PendingMatchesTable({
               Left
             </Table.Column>
             <Table.Column className="text-center tabular-nums">
-              ELO
+              Elo
             </Table.Column>
             <Table.Column className="text-center">±</Table.Column>
             <Table.Column className="text-center tabular-nums">
-              ELO
+              Elo
             </Table.Column>
             <Table.Column className="text-center">Right</Table.Column>
             <Table.Column>When</Table.Column>

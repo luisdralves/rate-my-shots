@@ -69,9 +69,9 @@ function MatchesTableHeader() {
       <Table.Column isRowHeader className="text-center">
         Left
       </Table.Column>
-      <Table.Column className="text-center tabular-nums">ELO</Table.Column>
+      <Table.Column className="text-center tabular-nums">Elo</Table.Column>
       <Table.Column className="text-center">±</Table.Column>
-      <Table.Column className="text-center tabular-nums">ELO</Table.Column>
+      <Table.Column className="text-center tabular-nums">Elo</Table.Column>
       <Table.Column className="text-center">Right</Table.Column>
       <Table.Column>When</Table.Column>
     </Table.Header>

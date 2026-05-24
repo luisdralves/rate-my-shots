@@ -56,7 +56,7 @@ export default async function LensIndexPage() {
                       {formatElo(lens.avgElo)}
                     </span>
                     <span className="text-[10px] text-muted uppercase tracking-widest">
-                      Avg ELO
+                      Avg Elo
                     </span>
                   </div>
                   <div className="flex flex-col">

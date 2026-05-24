@@ -29,7 +29,7 @@ function median(values: number[]): number {
     : sorted[mid];
 }
 
-// After the calibration shift, anchor a new asset's ELO at the median of the
+// After the calibration shift, anchor a new asset's Elo at the median of the
 // percentile bucket its star rating now denotes — matching the semantics
 // `applyStarRatings` writes back to Immich.
 async function buildPostShiftAnchors(): Promise<Record<number, number>> {
@@ -102,7 +102,7 @@ export async function syncAssets() {
     const row = assetToRow(asset, starToElo);
 
     if (existingIds.has(asset.id)) {
-      // Update metadata + re-activate, but don't touch ELO or match counts
+      // Update metadata + re-activate, but don't touch Elo or match counts
       await db
         .update(assets)
         .set({

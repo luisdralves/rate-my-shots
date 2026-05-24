@@ -47,7 +47,7 @@ export function EloChart({ data }: { data: EloHistoryEntry[] }) {
   return (
     <div className="flex flex-col gap-2">
       <h3 className="text-sm font-semibold text-muted uppercase tracking-widest">
-        ELO Over Time
+        Elo Over Time
       </h3>
       <div ref={containerRef} className="w-full">
         {width > 0 && (
@@ -55,9 +55,9 @@ export function EloChart({ data }: { data: EloHistoryEntry[] }) {
             width={width}
             height={HEIGHT}
             role="img"
-            aria-label="ELO over time"
+            aria-label="Elo over time"
           >
-            <title>ELO over time</title>
+            <title>Elo over time</title>
             {/* Grid lines */}
             {[0, 0.25, 0.5, 0.75, 1].map((pct) => {
               const y = PAD_Y + chartH - pct * chartH;

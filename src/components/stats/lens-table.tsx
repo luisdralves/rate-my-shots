@@ -19,7 +19,7 @@ export function LensTable({ data }: { data: LensStats[] }) {
             <Table.Header>
               <Table.Column isRowHeader>Lens</Table.Column>
               <Table.Column>Assets</Table.Column>
-              <Table.Column>Avg ELO</Table.Column>
+              <Table.Column>Avg Elo</Table.Column>
               <Table.Column>Matches</Table.Column>
               <Table.Column>Win %</Table.Column>
               <Table.Column className="text-center">Best Shot</Table.Column>

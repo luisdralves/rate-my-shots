@@ -38,7 +38,7 @@ export function AssetMatchHistory({
             <Table.Header>
               <Table.Column isRowHeader>Result</Table.Column>
               <Table.Column className="text-center">Opponent</Table.Column>
-              <Table.Column>ELO</Table.Column>
+              <Table.Column>Elo</Table.Column>
               <Table.Column>Delta</Table.Column>
               <Table.Column>When</Table.Column>
             </Table.Header>

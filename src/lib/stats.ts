@@ -174,7 +174,7 @@ export async function getBiggestUpsets(limit = 10): Promise<UpsetEntry[]> {
     .from(assets)
     .as("loser");
 
-  // An upset is when the winner had lower ELO than the loser
+  // An upset is when the winner had lower Elo than the loser
   const rows = await db
     .select({
       id: matches.id,
@@ -233,7 +233,7 @@ export async function getMostControversial(
   }));
 }
 
-// ---------- ELO Distribution ----------
+// ---------- Elo Distribution ----------
 
 export interface EloDistributionBucket {
   bucket: number; // lower bound of the bucket

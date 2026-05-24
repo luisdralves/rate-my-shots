@@ -13,13 +13,13 @@ export function AssetStats({ asset }: { asset: PairingAsset }) {
 
   return (
     <div className="flex flex-col items-center gap-2 w-full">
-      {/* ELO + Record */}
+      {/* Elo + Record */}
       <div className="flex items-center gap-3">
         <span className="text-2xl font-bold tabular-nums tracking-tight">
           {formatElo(asset.eloProvisional)}
         </span>
         <span className="text-xs text-muted uppercase tracking-widest">
-          ELO
+          Elo
         </span>
         <div className="flex items-center gap-1.5 ml-1">
           <span className="text-success text-sm font-semibold tabular-nums">

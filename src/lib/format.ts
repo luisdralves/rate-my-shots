@@ -35,7 +35,7 @@ export function formatIso(iso: number | null): string {
 }
 
 /**
- * Format ELO for display, rounded to nearest integer.
+ * Format Elo for display, rounded to nearest integer.
  */
 export function formatElo(elo: number): string {
   return Math.round(elo).toString();

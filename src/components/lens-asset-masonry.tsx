@@ -64,7 +64,7 @@ export function LensAssetMasonry({
             if (next) setSortBy(next);
           }}
         >
-          <ToggleButton id="elo">ELO</ToggleButton>
+          <ToggleButton id="elo">Elo</ToggleButton>
           <ToggleButton id="takenAt">Date taken</ToggleButton>
         </ToggleButtonGroup>
 

@@ -1,7 +1,7 @@
 const K = 32;
 
 /**
- * Calculate new ELO ratings after a match.
+ * Calculate new Elo ratings after a match.
  * Returns the new ratings for both players.
  */
 export function calculateElo(

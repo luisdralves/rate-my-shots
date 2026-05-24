@@ -82,7 +82,7 @@ export default async function AssetPage({
           </div>
         )}
 
-        {/* ELO Chart */}
+        {/* Elo Chart */}
         <EloChart data={eloHistory} />
 
         {/* Head to Head */}

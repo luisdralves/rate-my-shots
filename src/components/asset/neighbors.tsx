@@ -8,7 +8,7 @@ export function EloNeighbors({ data }: { data: EloNeighbor[] }) {
   return (
     <div className="flex flex-col gap-2">
       <h3 className="text-sm font-semibold text-muted uppercase tracking-widest">
-        Similar ELO
+        Similar Elo
       </h3>
       <div className="flex gap-3">
         {data.map((n) => (

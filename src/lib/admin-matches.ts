@@ -159,7 +159,7 @@ async function getOldestGroupIds(): Promise<number[]> {
 
 /**
  * Approve a single pending match by ID. Caller must ensure it's the oldest pending.
- * Applies the match's outcome to verified ELO and increments verified counters.
+ * Applies the match's outcome to verified Elo and increments verified counters.
  */
 async function approveMatch(matchId: number) {
   return db.transaction((tx) => {
@@ -262,7 +262,7 @@ export async function rejectOldestGroup(): Promise<{ rejectedCount: number }> {
 
 export async function approveAllPending(): Promise<{ approvedCount: number }> {
   let approvedCount = 0;
-  // Approve one at a time so the verified ELO chain is built incrementally.
+  // Approve one at a time so the verified Elo chain is built incrementally.
   // Each approval is its own transaction; if one fails, prior approvals stay.
   while (true) {
     const [oldest] = await db
@@ -317,7 +317,7 @@ function deletePendingMatchInTx(tx: Tx, matchId: number) {
 }
 
 function recomputeProvisionalInTx(tx: Tx) {
-  // Reset all assets' provisional ELO to their verified ELO.
+  // Reset all assets' provisional Elo to their verified Elo.
   tx.update(assets)
     .set({ eloProvisional: sql`${assets.eloVerified}` })
     .run();
@@ -399,7 +399,7 @@ function recomputeProvisionalInTx(tx: Tx) {
 
 /**
  * Reject (delete) one or more pending matches. All deletions happen first,
- * then provisional ELO is recomputed once at the end.
+ * then provisional Elo is recomputed once at the end.
  */
 export async function rejectMatches(
   matchIds: number[],

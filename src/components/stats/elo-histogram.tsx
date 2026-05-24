@@ -11,7 +11,7 @@ export function EloHistogram({ data }: { data: EloDistributionBucket[] }) {
   return (
     <div className="flex flex-col gap-2">
       <h3 className="text-sm font-semibold text-muted uppercase tracking-widest">
-        ELO Distribution
+        Elo Distribution
       </h3>
       <div className="flex flex-col">
         {/* Bars */}

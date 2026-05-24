@@ -67,7 +67,7 @@ export default async function LensPage({
               {formatElo(detail.avgElo)}
             </span>
             <span className="text-xs text-muted uppercase tracking-widest">
-              Avg ELO
+              Avg Elo
             </span>
           </div>
           <div className="flex flex-col">

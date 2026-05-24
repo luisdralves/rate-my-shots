@@ -49,8 +49,8 @@ function toPairingAsset(asset: typeof assets.$inferSelect): PairingAsset {
 }
 
 /**
- * Generate a weighted random pairing. Assets closer in ELO are more
- * likely to be paired. Uses inverse-square weighting on ELO difference.
+ * Generate a weighted random pairing. Assets closer in Elo are more
+ * likely to be paired. Uses inverse-square weighting on Elo difference.
  */
 export async function generatePairing(
   voterIp: string,
@@ -66,7 +66,7 @@ export async function generatePairing(
   const idxA = Math.floor(Math.random() * activeAssets.length);
   const assetA = activeAssets[idxA];
 
-  // Weight remaining assets by ELO proximity (inverse square)
+  // Weight remaining assets by Elo proximity (inverse square)
   const candidates = activeAssets.filter((_, i) => i !== idxA);
   const weights = candidates.map((c) => {
     const diff = Math.abs(c.eloProvisional - assetA.eloProvisional);

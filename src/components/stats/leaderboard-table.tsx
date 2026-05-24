@@ -104,7 +104,7 @@ function LeaderboardHeader() {
       </Table.Column>
       <Table.Column allowsSorting id="elo">
         {({ sortDirection }) => (
-          <SortHeader sortDirection={sortDirection}>ELO</SortHeader>
+          <SortHeader sortDirection={sortDirection}>Elo</SortHeader>
         )}
       </Table.Column>
       <Table.Column allowsSorting id="wins">

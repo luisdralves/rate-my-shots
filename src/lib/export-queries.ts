@@ -52,7 +52,7 @@ export async function getExportPhotos(
     .from(assets)
     .where(eq(assets.active, true));
 
-  // Add seeded noise to ELO and sort. This shuffles within similar-ELO ranges
+  // Add seeded noise to Elo and sort. This shuffles within similar-Elo ranges
   // while keeping the overall ordering intact.
   const rand = seededRandom(seed);
   const jittered = rows

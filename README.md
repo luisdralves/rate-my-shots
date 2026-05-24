@@ -1,6 +1,6 @@
 # rate-my-shots
 
-A photo-rating webapp that pairs assets from an Immich album for ELO-style head-to-head voting.
+A photo-rating webapp that pairs assets from an Immich album for Elo-style head-to-head voting.
 
 ## Local development
 

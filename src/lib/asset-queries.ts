@@ -77,7 +77,7 @@ export async function getAssetMatchHistory(
   });
 }
 
-// ---------- ELO History ----------
+// ---------- Elo History ----------
 
 export interface EloHistoryEntry {
   elo: number;
@@ -113,7 +113,7 @@ export async function getAssetEloHistory(
     return [{ elo: asset.eloProvisional, createdAt: asset.createdAt }];
   }
 
-  // Prepend the asset's starting ELO (the eloBefore of its first match).
+  // Prepend the asset's starting Elo (the eloBefore of its first match).
   const [firstMatch] = await db
     .select({
       winnerId: matches.winnerId,
@@ -192,7 +192,7 @@ export async function getHeadToHead(
     .sort((a, b) => b.total - a.total);
 }
 
-// ---------- ELO Neighbors ----------
+// ---------- Elo Neighbors ----------
 
 export interface EloNeighbor {
   id: string;

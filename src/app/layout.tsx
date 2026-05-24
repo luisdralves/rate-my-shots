@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Rate My Shots",
-  description: "A public ELO tournament for photography",
+  description: "A public Elo tournament for photography",
 };
 
 export default function RootLayout({

@@ -79,7 +79,7 @@ function ImmichResyncCard() {
   return (
     <Card
       title="Re-sync from Immich"
-      description="Pulls the latest assets from the portfolio album. New assets are seeded; existing ones keep their ELO and match history."
+      description="Pulls the latest assets from the portfolio album. New assets are seeded; existing ones keep their Elo and match history."
     >
       <Button
         variant="primary"
@@ -154,7 +154,7 @@ function StarSyncCard() {
   return (
     <Card
       title="Sync ratings to Immich"
-      description="Maps verified ELOs to a 1–5 star bell distribution and PATCHes Immich. Preview first to see the bucket counts."
+      description="Maps verified Elos to a 1–5 star bell distribution and PATCHes Immich. Preview first to see the bucket counts."
     >
       <div className="flex gap-2">
         <Button

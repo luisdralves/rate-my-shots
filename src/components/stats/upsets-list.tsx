@@ -51,7 +51,7 @@ export function UpsetsList({ data }: { data: UpsetEntry[] }) {
                 <span className="flex-1 text-right">
                   +{upset.eloDiff.toFixed(0)}
                 </span>
-                <span className="px-1.5 shrink-0">ELO</span>
+                <span className="px-1.5 shrink-0">Elo</span>
                 <span className="flex-1 text-left">gap</span>
               </div>
             </div>

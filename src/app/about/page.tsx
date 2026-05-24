@@ -6,7 +6,7 @@ export default function AboutPage() {
       <h1 className="text-3xl font-bold mb-4">About</h1>
 
       <p>
-        <strong>Rate My Shots</strong> is a public ELO tournament for my
+        <strong>Rate My Shots</strong> is a public Elo tournament for my
         photography. Two random photos are shown side by side, and you pick the
         one you prefer. Over time, the photos accumulate ratings based on how
         often they win matchups.
