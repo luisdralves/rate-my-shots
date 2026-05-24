@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Space_Grotesk, Courier_Prime } from "next/font/google";
 import { Nav } from "@/components/nav";
 import "./globals.css";
 
-const geistSans = Geist({
+const spaceGrotesk = Space_Grotesk({
   variable: "--font-geist-sans",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
+const courierPrime = Courier_Prime({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  weight: ["400", "700"],
 });
 
 export const metadata: Metadata = {
@@ -26,10 +27,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} dark antialiased`}
+      className={`${spaceGrotesk.variable} ${courierPrime.variable} dark antialiased`}
       data-theme="dark"
     >
-      <body className="bg-background text-foreground min-h-dvh flex flex-col">
+      <body className="bg-background text-foreground min-h-dvh flex flex-col font-sans">
         <Nav />
         {children}
       </body>
