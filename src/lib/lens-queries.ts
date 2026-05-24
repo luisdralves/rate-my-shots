@@ -1,7 +1,7 @@
-import { asc, desc, eq, sql } from "drizzle-orm";
+import { asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { assets, lensPortraits } from "@/db/schema";
-import { fetchAsset } from "./immich";
+import { assets, lenses, lensPortraits } from "@/db/schema";
+import { fetchAsset, type ImmichAsset } from "./immich";
 import {
   LENS_ASSETS_PAGE_SIZE,
   type LensAsset,
@@ -12,21 +12,68 @@ import {
 export type { LensAsset, LensAssetSort, SortDirection };
 export { LENS_ASSETS_PAGE_SIZE };
 
+export interface Lens {
+  id: number;
+  slug: string;
+  displayName: string;
+}
+
 export interface LensPortrait {
   assetId: string;
   aspectRatio: number;
-  /** The lens that took the portrait photo (the lens behind the camera). */
-  takenWithLens: string | null;
+  /**
+   * The lens that took the portrait photo (the lens behind the camera).
+   * Includes the slug if the EXIF-reported lens is one we track; otherwise
+   * just the display name from Immich.
+   */
+  takenWithLens: { displayName: string; slug: string | null } | null;
+}
+
+export async function getLensBySlug(slug: string): Promise<Lens | null> {
+  const [row] = await db
+    .select({
+      id: lenses.id,
+      slug: lenses.slug,
+      displayName: lenses.displayName,
+    })
+    .from(lenses)
+    .where(eq(lenses.slug, slug));
+  return row ?? null;
+}
+
+async function slugForExifLens(exifLens: string): Promise<string | null> {
+  const [row] = await db
+    .select({ slug: lenses.slug })
+    .from(lenses)
+    .where(eq(lenses.displayName, exifLens));
+  return row?.slug ?? null;
+}
+
+function buildPortrait(
+  assetId: string,
+  asset: ImmichAsset,
+  slugByName: Map<string, string>,
+): LensPortrait {
+  const exifLens = asset.exifInfo.lensModel;
+  return {
+    assetId,
+    aspectRatio: asset.width / asset.height,
+    takenWithLens: exifLens
+      ? { displayName: exifLens, slug: slugByName.get(exifLens) ?? null }
+      : null,
+  };
 }
 
 async function hydratePortrait(assetId: string): Promise<LensPortrait | null> {
   try {
     const asset = await fetchAsset(assetId);
-    return {
-      assetId,
-      aspectRatio: asset.width / asset.height,
-      takenWithLens: asset.exifInfo.lensModel,
-    };
+    const exifLens = asset.exifInfo.lensModel;
+    const slugByName = new Map<string, string>();
+    if (exifLens) {
+      const slug = await slugForExifLens(exifLens);
+      if (slug) slugByName.set(exifLens, slug);
+    }
+    return buildPortrait(assetId, asset, slugByName);
   } catch {
     return null;
   }
@@ -34,77 +81,92 @@ async function hydratePortrait(assetId: string): Promise<LensPortrait | null> {
 
 /** Get the configured portrait asset for a lens, if any. */
 export async function getLensPortrait(
-  lensModel: string,
+  lensId: number,
 ): Promise<LensPortrait | null> {
   const [row] = await db
     .select({ assetId: lensPortraits.assetId })
     .from(lensPortraits)
-    .where(eq(lensPortraits.lensModel, lensModel));
+    .where(eq(lensPortraits.lensId, lensId));
 
   if (!row) return null;
   return hydratePortrait(row.assetId);
 }
 
-/** Get portraits for many lens models. Issues one Immich call per portrait, in parallel. */
+/** Get portraits for many lens ids. Issues one Immich call per portrait, in parallel. */
 export async function getLensPortraits(
-  lensModels: string[],
-): Promise<Map<string, LensPortrait>> {
-  if (lensModels.length === 0) return new Map();
+  lensIds: number[],
+): Promise<Map<number, LensPortrait>> {
+  if (lensIds.length === 0) return new Map();
 
   const rows = await db
     .select({
-      lensModel: lensPortraits.lensModel,
+      lensId: lensPortraits.lensId,
       assetId: lensPortraits.assetId,
     })
     .from(lensPortraits)
-    .where(
-      sql`${lensPortraits.lensModel} IN (${sql.join(
-        lensModels.map((m) => sql`${m}`),
-        sql`, `,
-      )})`,
-    );
+    .where(inArray(lensPortraits.lensId, lensIds));
 
-  const hydrated = await Promise.all(
-    rows.map(
-      async (r) => [r.lensModel, await hydratePortrait(r.assetId)] as const,
-    ),
+  const fetched = await Promise.all(
+    rows.map(async (r) => {
+      try {
+        return { ...r, asset: await fetchAsset(r.assetId) };
+      } catch {
+        return null;
+      }
+    }),
   );
+  const ok = fetched.filter((f): f is NonNullable<typeof f> => f !== null);
+
+  const exifNames = [
+    ...new Set(
+      ok.map((f) => f.asset.exifInfo.lensModel).filter((n): n is string => !!n),
+    ),
+  ];
+  const slugByName = new Map<string, string>();
+  if (exifNames.length > 0) {
+    const slugRows = await db
+      .select({ displayName: lenses.displayName, slug: lenses.slug })
+      .from(lenses)
+      .where(inArray(lenses.displayName, exifNames));
+    for (const r of slugRows) slugByName.set(r.displayName, r.slug);
+  }
 
   return new Map(
-    hydrated.filter(
-      (entry): entry is [string, LensPortrait] => entry[1] !== null,
-    ),
+    ok.map((f) => [f.lensId, buildPortrait(f.assetId, f.asset, slugByName)]),
   );
 }
 
 /** Set or replace the portrait asset for a lens. Validates the asset exists in Immich. */
 export async function setLensPortrait(
-  lensModel: string,
+  lensId: number,
   assetId: string,
 ): Promise<LensPortrait> {
   const asset = await fetchAsset(assetId);
 
   await db
     .insert(lensPortraits)
-    .values({ lensModel, assetId })
+    .values({ lensId, assetId })
     .onConflictDoUpdate({
-      target: lensPortraits.lensModel,
+      target: lensPortraits.lensId,
       set: { assetId },
     });
 
-  return {
-    assetId,
-    aspectRatio: asset.width / asset.height,
-    takenWithLens: asset.exifInfo.lensModel,
-  };
+  const exifLens = asset.exifInfo.lensModel;
+  const slugByName = new Map<string, string>();
+  if (exifLens) {
+    const slug = await slugForExifLens(exifLens);
+    if (slug) slugByName.set(exifLens, slug);
+  }
+  return buildPortrait(assetId, asset, slugByName);
 }
 
-export async function deleteLensPortrait(lensModel: string): Promise<void> {
-  await db.delete(lensPortraits).where(eq(lensPortraits.lensModel, lensModel));
+export async function deleteLensPortrait(lensId: number): Promise<void> {
+  await db.delete(lensPortraits).where(eq(lensPortraits.lensId, lensId));
 }
 
 export interface LensDetail {
-  lensModel: string;
+  slug: string;
+  displayName: string;
   assetCount: number;
   avgElo: number;
   totalMatches: number;
@@ -113,24 +175,27 @@ export interface LensDetail {
 }
 
 export async function getLensDetail(
-  lensModel: string,
+  lensId: number,
 ): Promise<LensDetail | null> {
   const [agg] = await db
     .select({
-      lensModel: assets.lensModel,
-      assetCount: sql<number>`COUNT(*)`,
+      slug: lenses.slug,
+      displayName: lenses.displayName,
+      assetCount: sql<number>`COUNT(${assets.id})`,
       avgElo: sql<number>`AVG(${assets.eloProvisional})`,
       totalMatches: sql<number>`SUM(${assets.matchesProvisional})`,
       totalWins: sql<number>`SUM(${assets.winsProvisional})`,
     })
-    .from(assets)
-    .where(eq(assets.lensModel, lensModel))
-    .groupBy(assets.lensModel);
+    .from(lenses)
+    .innerJoin(assets, eq(assets.lensId, lenses.id))
+    .where(eq(lenses.id, lensId))
+    .groupBy(lenses.id);
 
-  if (!agg || !agg.lensModel) return null;
+  if (!agg) return null;
 
   return {
-    lensModel: agg.lensModel,
+    slug: agg.slug,
+    displayName: agg.displayName,
     assetCount: agg.assetCount,
     avgElo: agg.avgElo,
     totalMatches: agg.totalMatches,
@@ -140,7 +205,7 @@ export async function getLensDetail(
 }
 
 export async function getLensAssets(
-  lensModel: string,
+  lensId: number,
   sortBy: LensAssetSort = "elo",
   direction: SortDirection = "desc",
   page = 0,
@@ -165,7 +230,7 @@ export async function getLensAssets(
       iso: assets.iso,
     })
     .from(assets)
-    .where(eq(assets.lensModel, lensModel))
+    .where(eq(assets.lensId, lensId))
     .orderBy(orderFn(sortColumn))
     .limit(limit)
     .offset(page * limit);

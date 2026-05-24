@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { assets } from "@/db/schema";
+import { assets, lenses } from "@/db/schema";
 
 export const EXPORT_PAGE_SIZE = 48;
 const ELO_NOISE = 20;
@@ -11,7 +11,7 @@ export interface ExportPhoto {
   height: number;
   eloVerified: number;
   exif: {
-    lensModel: string | null;
+    lensDisplayName: string | null;
     focalLength: number | null;
     fNumber: number | null;
     exposureTime: number | null;
@@ -43,13 +43,14 @@ export async function getExportPhotos(
       width: assets.width,
       height: assets.height,
       eloVerified: assets.eloVerified,
-      lensModel: assets.lensModel,
+      lensDisplayName: lenses.displayName,
       focalLength: assets.focalLength,
       fNumber: assets.fNumber,
       exposureTime: assets.exposureTime,
       iso: assets.iso,
     })
     .from(assets)
+    .leftJoin(lenses, eq(assets.lensId, lenses.id))
     .where(eq(assets.active, true));
 
   // Add seeded noise to Elo and sort. This shuffles within similar-Elo ranges
@@ -73,7 +74,7 @@ export async function getExportPhotos(
       height: row.height,
       eloVerified: row.eloVerified,
       exif: {
-        lensModel: row.lensModel,
+        lensDisplayName: row.lensDisplayName,
         focalLength: row.focalLength,
         fNumber: row.fNumber,
         exposureTime: row.exposureTime,

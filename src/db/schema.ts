@@ -1,5 +1,11 @@
 import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
+export const lenses = sqliteTable("lenses", {
+  id: integer().primaryKey({ autoIncrement: true }),
+  slug: text().notNull().unique(),
+  displayName: text("display_name").notNull().unique(),
+});
+
 export const assets = sqliteTable("assets", {
   id: text().primaryKey(),
   eloProvisional: real("elo_provisional").notNull().default(1500),
@@ -9,7 +15,7 @@ export const assets = sqliteTable("assets", {
   winsProvisional: integer("wins_provisional").notNull().default(0),
   winsVerified: integer("wins_verified").notNull().default(0),
   thumbhash: text(),
-  lensModel: text("lens_model"),
+  lensId: integer("lens_id").references(() => lenses.id),
   focalLength: real("focal_length"),
   fNumber: real("f_number"),
   exposureTime: real("exposure_time"),
@@ -61,7 +67,9 @@ export const matches = sqliteTable("matches", {
 });
 
 export const lensPortraits = sqliteTable("lens_portraits", {
-  lensModel: text("lens_model").primaryKey(),
+  lensId: integer("lens_id")
+    .primaryKey()
+    .references(() => lenses.id),
   assetId: text("asset_id").notNull(),
 });
 

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Space_Grotesk, Courier_Prime } from "next/font/google";
+import { Courier_Prime, Space_Grotesk } from "next/font/google";
 import { Nav } from "@/components/nav";
 import "./globals.css";
 

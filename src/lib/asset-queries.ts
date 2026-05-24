@@ -1,13 +1,26 @@
 import { and, desc, eq, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { assets, eloHistory, matches } from "@/db/schema";
+import { assets, eloHistory, lenses, matches } from "@/db/schema";
 import { calculateElo } from "./elo";
 
 // ---------- Asset by ID ----------
 
 export async function getAssetById(id: string) {
-  const [asset] = await db.select().from(assets).where(eq(assets.id, id));
-  return asset ?? null;
+  const [row] = await db
+    .select({
+      asset: assets,
+      lensSlug: lenses.slug,
+      lensDisplayName: lenses.displayName,
+    })
+    .from(assets)
+    .leftJoin(lenses, eq(assets.lensId, lenses.id))
+    .where(eq(assets.id, id));
+  if (!row) return null;
+  return {
+    ...row.asset,
+    lensSlug: row.lensSlug,
+    lensDisplayName: row.lensDisplayName,
+  };
 }
 
 // ---------- Match History ----------

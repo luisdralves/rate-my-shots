@@ -13,7 +13,8 @@ interface StatsBlockProps {
   eloProvisional: number;
   winsProvisional: number;
   matchesProvisional: number;
-  lensModel: string | null;
+  lensSlug: string | null;
+  lensDisplayName: string | null;
   focalLength: number | null;
   fNumber: number | null;
   exposureTime: number | null;
@@ -23,14 +24,20 @@ interface StatsBlockProps {
 }
 
 function ExifLine({
-  lensModel,
+  lensSlug,
+  lensDisplayName,
   focalLength,
   fNumber,
   exposureTime,
   iso,
 }: Pick<
   StatsBlockProps,
-  "lensModel" | "focalLength" | "fNumber" | "exposureTime" | "iso"
+  | "lensSlug"
+  | "lensDisplayName"
+  | "focalLength"
+  | "fNumber"
+  | "exposureTime"
+  | "iso"
 >) {
   const exifParts = [
     focalLength && formatFocalLength(focalLength),
@@ -41,12 +48,9 @@ function ExifLine({
 
   return (
     <div className="flex flex-col gap-1 text-sm font-mono text-muted">
-      {lensModel && (
-        <Link
-          href={`/lenses/${encodeURIComponent(lensModel)}`}
-          className="hover:underline w-fit"
-        >
-          {lensModel}
+      {lensDisplayName && lensSlug && (
+        <Link href={`/lenses/${lensSlug}`} className="hover:underline w-fit">
+          {lensDisplayName}
         </Link>
       )}
       {exifParts.length > 0 && <span>{exifParts.join(" \u2022 ")}</span>}
@@ -82,7 +86,8 @@ export function StatsBlock(props: StatsBlockProps) {
         </div>
 
         <ExifLine
-          lensModel={props.lensModel}
+          lensSlug={props.lensSlug}
+          lensDisplayName={props.lensDisplayName}
           focalLength={props.focalLength}
           fNumber={props.fNumber}
           exposureTime={props.exposureTime}
@@ -120,7 +125,8 @@ export function StatsBlock(props: StatsBlockProps) {
       </div>
 
       <ExifLine
-        lensModel={props.lensModel}
+        lensSlug={props.lensSlug}
+        lensDisplayName={props.lensDisplayName}
         focalLength={props.focalLength}
         fNumber={props.fNumber}
         exposureTime={props.exposureTime}

@@ -1,6 +1,7 @@
 import { desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { assets } from "@/db/schema";
+import { assets, lenses } from "@/db/schema";
+import { uniqueSlug } from "@/db/slugify";
 import { fetchAlbumAssets, type ImmichAsset } from "./immich";
 import { bucketByPercentileRank, getStarShiftAt } from "./star-sync";
 
@@ -63,7 +64,56 @@ async function buildPostShiftAnchors(): Promise<Record<number, number>> {
   return anchors;
 }
 
-function assetToRow(asset: ImmichAsset, starToElo: Record<number, number>) {
+async function buildLensResolver() {
+  const rows = await db
+    .select({
+      id: lenses.id,
+      slug: lenses.slug,
+      displayName: lenses.displayName,
+    })
+    .from(lenses);
+
+  const byName = new Map<string, number>(
+    rows.map((r) => [r.displayName, r.id]),
+  );
+  const slugs = new Set<string>(rows.map((r) => r.slug));
+
+  return async (displayName: string | null): Promise<number | null> => {
+    if (!displayName) return null;
+    const cached = byName.get(displayName);
+    if (cached !== undefined) return cached;
+
+    const slug = uniqueSlug(displayName, slugs);
+    const [inserted] = await db
+      .insert(lenses)
+      .values({ slug, displayName })
+      .onConflictDoNothing()
+      .returning({ id: lenses.id });
+    if (inserted) {
+      byName.set(displayName, inserted.id);
+      slugs.add(slug);
+      return inserted.id;
+    }
+
+    // Conflict: another writer inserted this lens (by name or slug). Re-select.
+    const [existing] = await db
+      .select({ id: lenses.id, slug: lenses.slug })
+      .from(lenses)
+      .where(eq(lenses.displayName, displayName));
+    if (!existing) {
+      throw new Error(`Lens conflict but row not found: ${displayName}`);
+    }
+    byName.set(displayName, existing.id);
+    slugs.add(existing.slug);
+    return existing.id;
+  };
+}
+
+function assetToRow(
+  asset: ImmichAsset,
+  starToElo: Record<number, number>,
+  lensId: number | null,
+) {
   const exif = asset.exifInfo;
   const initialElo = starToElo[exif.rating ?? 3] ?? 1500;
 
@@ -72,7 +122,7 @@ function assetToRow(asset: ImmichAsset, starToElo: Record<number, number>) {
     eloProvisional: initialElo,
     eloVerified: initialElo,
     thumbhash: asset.thumbhash,
-    lensModel: exif.lensModel,
+    lensId,
     focalLength: exif.focalLength || null,
     fNumber: exif.fNumber || null,
     exposureTime: parseExposureTime(exif.exposureTime) || null,
@@ -95,11 +145,14 @@ export async function syncAssets() {
     ? await buildPostShiftAnchors()
     : STATIC_STAR_TO_ELO;
 
+  const resolveLensId = await buildLensResolver();
+
   let inserted = 0;
   let updated = 0;
 
   for (const asset of immichAssets) {
-    const row = assetToRow(asset, starToElo);
+    const lensId = await resolveLensId(asset.exifInfo.lensModel);
+    const row = assetToRow(asset, starToElo, lensId);
 
     if (existingIds.has(asset.id)) {
       // Update metadata + re-activate, but don't touch Elo or match counts
@@ -107,7 +160,7 @@ export async function syncAssets() {
         .update(assets)
         .set({
           thumbhash: row.thumbhash,
-          lensModel: row.lensModel,
+          lensId: row.lensId,
           focalLength: row.focalLength,
           fNumber: row.fNumber,
           exposureTime: row.exposureTime,

@@ -4,6 +4,7 @@ import { LensAssetMasonry } from "@/components/lens-asset-masonry";
 import { formatElo } from "@/lib/format";
 import {
   getLensAssets,
+  getLensBySlug,
   getLensDetail,
   getLensPortrait,
 } from "@/lib/lens-queries";
@@ -13,15 +14,17 @@ export const revalidate = 60;
 export default async function LensPage({
   params,
 }: {
-  params: Promise<{ name: string }>;
+  params: Promise<{ slug: string }>;
 }) {
-  const { name } = await params;
-  const lensModel = decodeURIComponent(name);
+  const { slug } = await params;
+
+  const lens = await getLensBySlug(slug);
+  if (!lens) notFound();
 
   const [detail, firstPage, portrait] = await Promise.all([
-    getLensDetail(lensModel),
-    getLensAssets(lensModel),
-    getLensPortrait(lensModel),
+    getLensDetail(lens.id),
+    getLensAssets(lens.id),
+    getLensPortrait(lens.id),
   ]);
 
   if (!detail) notFound();
@@ -35,7 +38,7 @@ export default async function LensPage({
         >
           ← All lenses
         </Link>
-        <h1 className="text-3xl font-bold">{detail.lensModel}</h1>
+        <h1 className="text-3xl font-bold">{detail.displayName}</h1>
       </header>
 
       <div className="flex flex-col md:flex-row gap-8 items-start">
@@ -43,19 +46,23 @@ export default async function LensPage({
           <div className="flex flex-col gap-2">
             <img
               src={`/img/${portrait.assetId}?size=thumbnail`}
-              alt={`Portrait of ${detail.lensModel}`}
+              alt={`Portrait of ${detail.displayName}`}
               className="max-h-96 rounded-lg object-contain"
               style={{ aspectRatio: portrait.aspectRatio }}
             />
             {portrait.takenWithLens && (
               <span className="text-xs text-muted">
                 Photographed with{" "}
-                <Link
-                  href={`/lenses/${encodeURIComponent(portrait.takenWithLens)}`}
-                  className="hover:underline"
-                >
-                  {portrait.takenWithLens}
-                </Link>
+                {portrait.takenWithLens.slug ? (
+                  <Link
+                    href={`/lenses/${portrait.takenWithLens.slug}`}
+                    className="hover:underline"
+                  >
+                    {portrait.takenWithLens.displayName}
+                  </Link>
+                ) : (
+                  portrait.takenWithLens.displayName
+                )}
               </span>
             )}
           </div>
@@ -101,7 +108,7 @@ export default async function LensPage({
         <h2 className="text-sm font-semibold text-muted uppercase tracking-widest">
           All assets
         </h2>
-        <LensAssetMasonry lensModel={lensModel} initialData={firstPage} />
+        <LensAssetMasonry slug={lens.slug} initialData={firstPage} />
       </section>
     </div>
   );

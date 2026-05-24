@@ -7,7 +7,7 @@ export const revalidate = 60;
 
 export default async function LensIndexPage() {
   const lenses = await getLensStats();
-  const portraits = await getLensPortraits(lenses.map((l) => l.lensModel));
+  const portraits = await getLensPortraits(lenses.map((l) => l.lensId));
 
   return (
     <div className="flex flex-col flex-1 max-w-7xl mx-auto w-full px-4 py-8 gap-8">
@@ -18,11 +18,11 @@ export default async function LensIndexPage() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {lenses.map((lens) => {
-            const portrait = portraits.get(lens.lensModel);
+            const portrait = portraits.get(lens.lensId);
             return (
               <Link
-                key={lens.lensModel}
-                href={`/lenses/${encodeURIComponent(lens.lensModel)}`}
+                key={lens.lensId}
+                href={`/lenses/${lens.slug}`}
                 className="flex flex-col gap-3 p-4 rounded-lg bg-surface hover:bg-surface-hover transition-colors"
               >
                 <div className="flex items-start gap-3">
@@ -42,7 +42,7 @@ export default async function LensIndexPage() {
                   )}
                   <div className="flex flex-col flex-1 min-w-0">
                     <h2 className="text-sm font-semibold truncate">
-                      {lens.lensModel}
+                      {lens.displayName}
                     </h2>
                     <span className="text-xs text-muted">
                       {lens.assetCount}{" "}

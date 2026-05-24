@@ -44,12 +44,12 @@ export function AssetStats({ asset }: { asset: PairingAsset }) {
       </div>
 
       {/* Lens */}
-      {asset.lensModel && (
+      {asset.lensDisplayName && asset.lensSlug && (
         <Link
-          href={`/lenses/${encodeURIComponent(asset.lensModel)}`}
+          href={`/lenses/${asset.lensSlug}`}
           className="text-xs text-muted/60 text-center break-words hover:text-muted hover:underline"
         >
-          {asset.lensModel}
+          {asset.lensDisplayName}
         </Link>
       )}
     </div>

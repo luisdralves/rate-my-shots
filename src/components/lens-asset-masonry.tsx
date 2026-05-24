@@ -16,10 +16,10 @@ const fetcher = (url: string): Promise<LensAsset[]> =>
   fetch(url).then((r) => r.json());
 
 export function LensAssetMasonry({
-  lensModel,
+  slug,
   initialData,
 }: {
-  lensModel: string;
+  slug: string;
   initialData: LensAsset[];
 }) {
   const [sortBy, setSortBy] = useState<LensAssetSort>("elo");
@@ -31,9 +31,7 @@ export function LensAssetMasonry({
     (pageIndex, previousPageData) => {
       if (previousPageData && previousPageData.length < LENS_ASSETS_PAGE_SIZE)
         return null;
-      return `/api/lenses/${encodeURIComponent(
-        lensModel,
-      )}/assets?page=${pageIndex}&sortBy=${sortBy}&direction=${direction}`;
+      return `/api/lenses/${slug}/assets?page=${pageIndex}&sortBy=${sortBy}&direction=${direction}`;
     },
     fetcher,
     {

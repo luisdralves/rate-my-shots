@@ -26,13 +26,13 @@ export function LensTable({ data }: { data: LensStats[] }) {
             </Table.Header>
             <Table.Body>
               {data.map((lens) => (
-                <Table.Row key={lens.lensModel}>
+                <Table.Row key={lens.lensId}>
                   <Table.Cell className="font-medium text-sm">
                     <Link
-                      href={`/lenses/${encodeURIComponent(lens.lensModel)}`}
+                      href={`/lenses/${lens.slug}`}
                       className="hover:underline"
                     >
-                      {lens.lensModel}
+                      {lens.displayName}
                     </Link>
                   </Table.Cell>
                   <Table.Cell className="tabular-nums">

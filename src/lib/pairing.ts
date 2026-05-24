@@ -1,6 +1,6 @@
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { assets, pairings } from "@/db/schema";
+import { assets, lenses, pairings } from "@/db/schema";
 
 const PAIRING_TTL_MS = 24 * 60 * 60 * 1000; // 1 day
 
@@ -17,7 +17,8 @@ export interface PairingAsset {
   eloProvisional: number;
   matchesProvisional: number;
   winsProvisional: number;
-  lensModel: string | null;
+  lensSlug: string | null;
+  lensDisplayName: string | null;
   focalLength: number | null;
   fNumber: number | null;
   exposureTime: number | null;
@@ -28,7 +29,10 @@ export interface PairingAsset {
   takenAt: string | null;
 }
 
-function toPairingAsset(asset: typeof assets.$inferSelect): PairingAsset {
+type AssetRow = typeof assets.$inferSelect;
+type LensRef = { slug: string; displayName: string };
+
+function toPairingAsset(asset: AssetRow, lens: LensRef | null): PairingAsset {
   return {
     id: asset.id,
     thumbnailUrl: `/img/${asset.id}`,
@@ -36,7 +40,8 @@ function toPairingAsset(asset: typeof assets.$inferSelect): PairingAsset {
     eloProvisional: asset.eloProvisional,
     matchesProvisional: asset.matchesProvisional,
     winsProvisional: asset.winsProvisional,
-    lensModel: asset.lensModel,
+    lensSlug: lens?.slug ?? null,
+    lensDisplayName: lens?.displayName ?? null,
     focalLength: asset.focalLength,
     fNumber: asset.fNumber,
     exposureTime: asset.exposureTime,
@@ -46,6 +51,28 @@ function toPairingAsset(asset: typeof assets.$inferSelect): PairingAsset {
     aspectRatio: asset.aspectRatio,
     takenAt: asset.takenAt,
   };
+}
+
+async function fetchLensMap(
+  lensIds: Array<number | null>,
+): Promise<Map<number, LensRef>> {
+  const ids = lensIds.filter((id): id is number => id !== null);
+  if (ids.length === 0) return new Map();
+  const rows = await db
+    .select({
+      id: lenses.id,
+      slug: lenses.slug,
+      displayName: lenses.displayName,
+    })
+    .from(lenses)
+    .where(inArray(lenses.id, ids));
+  return new Map(
+    rows.map((r) => [r.id, { slug: r.slug, displayName: r.displayName }]),
+  );
+}
+
+function lensFor(asset: AssetRow, map: Map<number, LensRef>): LensRef | null {
+  return asset.lensId !== null ? (map.get(asset.lensId) ?? null) : null;
 }
 
 /**
@@ -96,10 +123,12 @@ export async function generatePairing(
     expiresAt: new Date(now.getTime() + PAIRING_TTL_MS).toISOString(),
   });
 
+  const lensMap = await fetchLensMap([assetA.lensId, assetB.lensId]);
+
   return {
     uuid,
-    assetA: toPairingAsset(assetA),
-    assetB: toPairingAsset(assetB),
+    assetA: toPairingAsset(assetA, lensFor(assetA, lensMap)),
+    assetB: toPairingAsset(assetB, lensFor(assetB, lensMap)),
   };
 }
 
@@ -137,9 +166,11 @@ export async function getActivePairing(
 
   if (!assetA || !assetB) return null;
 
+  const lensMap = await fetchLensMap([assetA.lensId, assetB.lensId]);
+
   return {
     uuid: existing.uuid,
-    assetA: toPairingAsset(assetA),
-    assetB: toPairingAsset(assetB),
+    assetA: toPairingAsset(assetA, lensFor(assetA, lensMap)),
+    assetB: toPairingAsset(assetB, lensFor(assetB, lensMap)),
   };
 }

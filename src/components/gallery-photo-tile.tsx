@@ -34,9 +34,9 @@ export function GalleryPhotoTile({ photo }: { photo: ExportPhoto }) {
           <span className="text-base font-bold tabular-nums text-white">
             {formatElo(photo.eloVerified)}
           </span>
-          {photo.exif.lensModel && (
+          {photo.exif.lensDisplayName && (
             <span className="text-xs text-white/70 truncate max-w-[60%]">
-              {photo.exif.lensModel}
+              {photo.exif.lensDisplayName}
             </span>
           )}
         </div>

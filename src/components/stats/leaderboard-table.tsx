@@ -64,12 +64,12 @@ function LeaderboardRows({ entries }: { entries: LeaderboardEntry[] }) {
             {(entry.winRate * 100).toFixed(1)}%
           </Table.Cell>
           <Table.Cell className="text-xs text-muted">
-            {entry.lensModel ? (
+            {entry.lensDisplayName && entry.lensSlug ? (
               <Link
-                href={`/lenses/${encodeURIComponent(entry.lensModel)}`}
+                href={`/lenses/${entry.lensSlug}`}
                 className="hover:underline"
               >
-                {entry.lensModel}
+                {entry.lensDisplayName}
               </Link>
             ) : (
               "—"

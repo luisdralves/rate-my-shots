@@ -10,17 +10,14 @@ export async function GET() {
 
   try {
     const lenses = await getLensStats();
-    const lensModels = lenses.map((l) => l.lensModel);
-    const portraits = await getLensPortraits(lensModels);
+    const portraits = await getLensPortraits(lenses.map((l) => l.lensId));
 
-    const items = lenses.map((lens) => {
-      const portrait = portraits.get(lens.lensModel) ?? null;
-      return {
-        lensModel: lens.lensModel,
-        assetCount: lens.assetCount,
-        portrait,
-      };
-    });
+    const items = lenses.map((lens) => ({
+      slug: lens.slug,
+      displayName: lens.displayName,
+      assetCount: lens.assetCount,
+      portrait: portraits.get(lens.lensId) ?? null,
+    }));
 
     return Response.json({ items });
   } catch (e) {

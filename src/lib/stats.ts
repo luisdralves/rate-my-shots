@@ -1,6 +1,6 @@
-import { asc, desc, eq, sql } from "drizzle-orm";
+import { asc, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { assets, matches, pairings } from "@/db/schema";
+import { assets, lenses, matches, pairings } from "@/db/schema";
 import { calculateElo } from "./elo";
 
 const PAGE_SIZE = 20;
@@ -15,7 +15,8 @@ export interface LeaderboardEntry {
   winsProvisional: number;
   lossesProvisional: number;
   winRate: number;
-  lensModel: string | null;
+  lensSlug: string | null;
+  lensDisplayName: string | null;
   focalLength: number | null;
   fNumber: number | null;
   exposureTime: number | null;
@@ -45,13 +46,18 @@ export async function getLeaderboard(
   const orderFn = direction === "ascending" ? asc : desc;
 
   const rows = await db
-    .select()
+    .select({
+      asset: assets,
+      lensSlug: lenses.slug,
+      lensDisplayName: lenses.displayName,
+    })
     .from(assets)
+    .leftJoin(lenses, eq(assets.lensId, lenses.id))
     .orderBy(orderFn(col))
     .limit(limit)
     .offset(page * limit);
 
-  return rows.map((a) => ({
+  return rows.map(({ asset: a, lensSlug, lensDisplayName }) => ({
     id: a.id,
     thumbnailUrl: `/img/${a.id}`,
     eloProvisional: a.eloProvisional,
@@ -60,7 +66,8 @@ export async function getLeaderboard(
     lossesProvisional: a.matchesProvisional - a.winsProvisional,
     winRate:
       a.matchesProvisional > 0 ? a.winsProvisional / a.matchesProvisional : 0,
-    lensModel: a.lensModel,
+    lensSlug,
+    lensDisplayName,
     focalLength: a.focalLength,
     fNumber: a.fNumber,
     exposureTime: a.exposureTime,
@@ -272,7 +279,9 @@ export async function getEloDistribution(
 // ---------- Lens Stats ----------
 
 export interface LensStats {
-  lensModel: string;
+  lensId: number;
+  slug: string;
+  displayName: string;
   assetCount: number;
   avgElo: number;
   totalMatches: number;
@@ -287,15 +296,18 @@ export async function getLensStats(): Promise<LensStats[]> {
   // Two-step: aggregate per lens, then find the best asset per lens
   const agg = await db
     .select({
-      lensModel: assets.lensModel,
-      assetCount: sql<number>`COUNT(*)`,
+      lensId: lenses.id,
+      slug: lenses.slug,
+      displayName: lenses.displayName,
+      assetCount: sql<number>`COUNT(${assets.id})`,
       avgElo: sql<number>`AVG(${assets.eloProvisional})`,
       totalMatches: sql<number>`SUM(${assets.matchesProvisional})`,
       totalWins: sql<number>`SUM(${assets.winsProvisional})`,
     })
-    .from(assets)
-    .where(sql`${assets.lensModel} IS NOT NULL`)
-    .groupBy(assets.lensModel)
+    .from(lenses)
+    .innerJoin(assets, eq(assets.lensId, lenses.id))
+    .where(isNotNull(assets.lensId))
+    .groupBy(lenses.id)
     .orderBy(desc(sql`AVG(${assets.eloProvisional})`));
 
   const results: LensStats[] = [];
@@ -308,12 +320,14 @@ export async function getLensStats(): Promise<LensStats[]> {
         elo: assets.eloProvisional,
       })
       .from(assets)
-      .where(eq(assets.lensModel, row.lensModel!))
+      .where(eq(assets.lensId, row.lensId))
       .orderBy(desc(assets.eloProvisional))
       .limit(1);
 
     results.push({
-      lensModel: row.lensModel!,
+      lensId: row.lensId,
+      slug: row.slug,
+      displayName: row.displayName,
       assetCount: row.assetCount,
       avgElo: row.avgElo,
       totalMatches: row.totalMatches,

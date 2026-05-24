@@ -7,12 +7,13 @@ import useSWR from "swr";
 import { humanizeErrorCode, readErrorCode } from "@/lib/error-messages";
 
 interface LensPortraitItem {
-  lensModel: string;
+  slug: string;
+  displayName: string;
   assetCount: number;
   portrait: {
     assetId: string;
     aspectRatio: number;
-    takenWithLens: string | null;
+    takenWithLens: { displayName: string; slug: string | null } | null;
   } | null;
 }
 
@@ -56,7 +57,7 @@ function LensPortraitsInner() {
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       {items.map((item) => (
         <LensPortraitCard
-          key={item.lensModel}
+          key={item.slug}
           item={item}
           onChange={() => mutate()}
         />
@@ -81,14 +82,11 @@ function LensPortraitCard({
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(
-        `/api/admin/lens-portraits/${encodeURIComponent(item.lensModel)}`,
-        {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ assetId: input.trim() }),
-        },
-      );
+      const res = await fetch(`/api/admin/lens-portraits/${item.slug}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ assetId: input.trim() }),
+      });
       if (!res.ok) {
         throw new Error(humanizeErrorCode(await readErrorCode(res)));
       }
@@ -107,10 +105,9 @@ function LensPortraitCard({
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(
-        `/api/admin/lens-portraits/${encodeURIComponent(item.lensModel)}`,
-        { method: "DELETE" },
-      );
+      const res = await fetch(`/api/admin/lens-portraits/${item.slug}`, {
+        method: "DELETE",
+      });
       if (!res.ok) {
         throw new Error(humanizeErrorCode(await readErrorCode(res)));
       }
@@ -142,8 +139,11 @@ function LensPortraitCard({
           </div>
         )}
         <div className="flex flex-col flex-1 min-w-0 gap-1">
-          <h3 className="text-sm font-semibold truncate" title={item.lensModel}>
-            {item.lensModel}
+          <h3
+            className="text-sm font-semibold truncate"
+            title={item.displayName}
+          >
+            {item.displayName}
           </h3>
           <span className="text-xs text-muted">
             {item.assetCount} {item.assetCount === 1 ? "asset" : "assets"}
@@ -151,12 +151,16 @@ function LensPortraitCard({
           {item.portrait?.takenWithLens && (
             <span className="text-xs text-muted">
               Taken with{" "}
-              <Link
-                href={`/lenses/${encodeURIComponent(item.portrait.takenWithLens)}`}
-                className="hover:underline"
-              >
-                {item.portrait.takenWithLens}
-              </Link>
+              {item.portrait.takenWithLens.slug ? (
+                <Link
+                  href={`/lenses/${item.portrait.takenWithLens.slug}`}
+                  className="hover:underline"
+                >
+                  {item.portrait.takenWithLens.displayName}
+                </Link>
+              ) : (
+                item.portrait.takenWithLens.displayName
+              )}
             </span>
           )}
           {item.portrait && (
