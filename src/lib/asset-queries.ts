@@ -87,16 +87,50 @@ export interface EloHistoryEntry {
 export async function getAssetEloHistory(
   assetId: string,
 ): Promise<EloHistoryEntry[]> {
-  return db
-    .select({ elo: eloHistory.elo, createdAt: eloHistory.createdAt })
-    .from(eloHistory)
-    .where(
-      and(
-        eq(eloHistory.assetId, assetId),
-        eq(eloHistory.eloType, "provisional"),
-      ),
-    )
-    .orderBy(eloHistory.createdAt);
+  const [[asset], history] = await Promise.all([
+    db
+      .select({
+        eloProvisional: assets.eloProvisional,
+        createdAt: assets.createdAt,
+      })
+      .from(assets)
+      .where(eq(assets.id, assetId)),
+    db
+      .select({ elo: eloHistory.elo, createdAt: eloHistory.createdAt })
+      .from(eloHistory)
+      .where(
+        and(
+          eq(eloHistory.assetId, assetId),
+          eq(eloHistory.eloType, "provisional"),
+        ),
+      )
+      .orderBy(eloHistory.createdAt),
+  ]);
+
+  if (!asset) return [];
+
+  if (history.length === 0) {
+    return [{ elo: asset.eloProvisional, createdAt: asset.createdAt }];
+  }
+
+  // Prepend the asset's starting ELO (the eloBefore of its first match).
+  const [firstMatch] = await db
+    .select({
+      winnerId: matches.winnerId,
+      winnerEloBefore: matches.winnerEloBefore,
+      loserEloBefore: matches.loserEloBefore,
+    })
+    .from(matches)
+    .where(or(eq(matches.winnerId, assetId), eq(matches.loserId, assetId)))
+    .orderBy(matches.createdAt)
+    .limit(1);
+
+  const startingElo =
+    firstMatch.winnerId === assetId
+      ? firstMatch.winnerEloBefore
+      : firstMatch.loserEloBefore;
+
+  return [{ elo: startingElo, createdAt: asset.createdAt }, ...history];
 }
 
 // ---------- Head to Head ----------

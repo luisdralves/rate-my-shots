@@ -8,13 +8,7 @@ const PAD_Y = 20;
 const PAD_LEFT = 40;
 const PAD_RIGHT = 10;
 
-export function EloChart({
-  data,
-  initialElo,
-}: {
-  data: EloHistoryEntry[];
-  initialElo: number;
-}) {
+export function EloChart({ data }: { data: EloHistoryEntry[] }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
 
@@ -27,11 +21,11 @@ export function EloChart({
     return () => observer.disconnect();
   }, []);
 
-  if (data.length === 0) {
+  if (data.length <= 1) {
     return <p className="text-muted text-sm">No match history yet.</p>;
   }
 
-  const points = [{ elo: initialElo, createdAt: "" }, ...data];
+  const points = data;
   const elos = points.map((d) => d.elo);
   const min = Math.min(...elos);
   const max = Math.max(...elos);

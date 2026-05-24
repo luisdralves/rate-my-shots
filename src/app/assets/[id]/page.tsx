@@ -83,7 +83,7 @@ export default async function AssetPage({
         )}
 
         {/* ELO Chart */}
-        <EloChart data={eloHistory} initialElo={asset.eloProvisional} />
+        <EloChart data={eloHistory} />
 
         {/* Head to Head */}
         <HeadToHead data={h2h} />
