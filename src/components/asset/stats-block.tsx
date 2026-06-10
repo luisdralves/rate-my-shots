@@ -68,7 +68,7 @@ export function StatsBlock(props: StatsBlockProps) {
           <span className="text-5xl font-bold tabular-nums tracking-tight">
             {formatElo(props.eloProvisional)}
           </span>
-          <span className="text-sm text-muted uppercase tracking-widest">
+          <span className="text-sm text-muted tracking-widest">
             Elo
           </span>
         </div>
@@ -105,7 +105,7 @@ export function StatsBlock(props: StatsBlockProps) {
         <span className="text-5xl font-bold tabular-nums tracking-tight">
           {formatElo(props.eloProvisional)}
         </span>
-        <span className="text-sm text-muted uppercase tracking-widest">
+        <span className="text-sm text-muted tracking-widest">
           Elo
         </span>
       </div>

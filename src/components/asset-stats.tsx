@@ -14,14 +14,14 @@ export function AssetStats({ asset }: { asset: PairingAsset }) {
   return (
     <div className="flex flex-col items-center gap-2 w-full">
       {/* Elo + Record */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-baseline gap-3">
         <span className="text-2xl font-bold tabular-nums tracking-tight">
           {formatElo(asset.eloProvisional)}
         </span>
-        <span className="text-xs text-muted uppercase tracking-widest">
+        <span className="text-xs text-muted tracking-widest">
           Elo
         </span>
-        <div className="flex items-center gap-1.5 ml-1">
+        <div className="flex items-baseline gap-1.5 ml-1">
           <span className="text-success text-sm font-semibold tabular-nums">
             {asset.winsProvisional}W
           </span>
