@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { db } from "@/db";
 import { assets, lensPortraits } from "@/db/schema";
@@ -11,10 +11,12 @@ const UUID_RE =
 const ALLOWED_SIZES = new Set(["preview", "thumbnail", "fullsize"]);
 
 async function isAuthorizedAsset(id: string): Promise<boolean> {
+  // Only serve thumbnails for active assets; lens portraits live outside the
+  // album so they're authorized independently of asset state.
   const [asset] = await db
     .select({ id: assets.id })
     .from(assets)
-    .where(eq(assets.id, id))
+    .where(and(eq(assets.id, id), eq(assets.active, true)))
     .limit(1);
   if (asset) return true;
 

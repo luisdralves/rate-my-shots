@@ -53,17 +53,23 @@ export function AssetMatchHistory({
                     </span>
                   </Table.Cell>
                   <Table.Cell className="flex justify-center">
-                    <Link
-                      href={`/assets/${match.opponentId}`}
-                      className="inline-flex justify-center"
-                    >
-                      <img
-                        src={`/img/${match.opponentId}?size=thumbnail`}
-                        alt=""
-                        className="h-8 rounded object-contain"
-                        style={{ aspectRatio: match.opponentAspectRatio }}
-                      />
-                    </Link>
+                    {match.opponentId ? (
+                      <Link
+                        href={`/assets/${match.opponentId}`}
+                        className="inline-flex justify-center"
+                      >
+                        <img
+                          src={`/img/${match.opponentId}?size=thumbnail`}
+                          alt=""
+                          className="h-8 rounded object-contain"
+                          style={{
+                            aspectRatio: match.opponentAspectRatio ?? 1,
+                          }}
+                        />
+                      </Link>
+                    ) : (
+                      <div className="h-8 aspect-square rounded bg-default" />
+                    )}
                   </Table.Cell>
                   <Table.Cell className="tabular-nums text-xs">
                     {formatElo(match.assetEloBefore)} →{" "}

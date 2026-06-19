@@ -1,7 +1,12 @@
+import { createHash } from "node:crypto";
 import { and, desc, eq, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { assets, eloHistory, lenses, matches } from "@/db/schema";
 import { calculateElo } from "./elo";
+
+function opaqueToken(id: string): string {
+  return createHash("sha256").update(id).digest("base64url").slice(0, 16);
+}
 
 // ---------- Asset by ID ----------
 
@@ -14,7 +19,7 @@ export async function getAssetById(id: string) {
     })
     .from(assets)
     .leftJoin(lenses, eq(assets.lensId, lenses.id))
-    .where(eq(assets.id, id));
+    .where(and(eq(assets.id, id), eq(assets.active, true)));
   if (!row) return null;
   return {
     ...row.asset,
@@ -27,8 +32,8 @@ export async function getAssetById(id: string) {
 
 export interface AssetMatchEntry {
   id: number;
-  opponentId: string;
-  opponentAspectRatio: number;
+  opponentId: string | null;
+  opponentAspectRatio: number | null;
   won: boolean;
   assetEloBefore: number;
   assetEloAfter: number;
@@ -51,12 +56,16 @@ export async function getAssetMatchHistory(
     .limit(limit)
     .offset(page * limit);
 
-  // Fetch opponent aspect ratios
+  // Fetch opponent aspect ratios and active flag; inactive opponents become censored placeholders.
   const opponentIds = rows.map((r) =>
     r.winnerId === assetId ? r.loserId : r.winnerId,
   );
   const opponents = await db
-    .select({ id: assets.id, aspectRatio: assets.aspectRatio })
+    .select({
+      id: assets.id,
+      aspectRatio: assets.aspectRatio,
+      active: assets.active,
+    })
     .from(assets)
     .where(
       sql`${assets.id} IN (${sql.join(
@@ -64,7 +73,7 @@ export async function getAssetMatchHistory(
         sql`, `,
       )})`,
     );
-  const arMap = new Map(opponents.map((o) => [o.id, o.aspectRatio]));
+  const oppMap = new Map(opponents.map((o) => [o.id, o]));
 
   return rows.map((r) => {
     const won = r.winnerId === assetId;
@@ -72,11 +81,14 @@ export async function getAssetMatchHistory(
       r.winnerEloBefore,
       r.loserEloBefore,
     );
+    const opponentRawId = won ? r.loserId : r.winnerId;
+    const opp = oppMap.get(opponentRawId);
+    const visible = opp?.active === true;
 
     return {
       id: r.id,
-      opponentId: won ? r.loserId : r.winnerId,
-      opponentAspectRatio: arMap.get(won ? r.loserId : r.winnerId) ?? 1,
+      opponentId: visible ? opponentRawId : null,
+      opponentAspectRatio: visible ? (opp?.aspectRatio ?? null) : null,
       won,
       assetEloBefore: won ? r.winnerEloBefore : r.loserEloBefore,
       assetEloAfter: won ? newWinnerElo : newLoserElo,
@@ -150,7 +162,8 @@ export async function getAssetEloHistory(
 
 export interface HeadToHeadEntry {
   opponentId: string;
-  opponentAspectRatio: number;
+  opponentAspectRatio: number | null;
+  inactive?: true;
   wins: number;
   losses: number;
   total: number;
@@ -179,12 +192,15 @@ export async function getHeadToHead(
     tally.set(opponentId, entry);
   }
 
-  // Fetch opponent aspect ratios
   const opponentIds = [...tally.keys()];
   if (opponentIds.length === 0) return [];
 
   const opponents = await db
-    .select({ id: assets.id, aspectRatio: assets.aspectRatio })
+    .select({
+      id: assets.id,
+      aspectRatio: assets.aspectRatio,
+      active: assets.active,
+    })
     .from(assets)
     .where(
       sql`${assets.id} IN (${sql.join(
@@ -192,16 +208,30 @@ export async function getHeadToHead(
         sql`, `,
       )})`,
     );
-  const arMap = new Map(opponents.map((o) => [o.id, o.aspectRatio]));
+  const oppMap = new Map(opponents.map((o) => [o.id, o]));
 
   return [...tally.entries()]
-    .map(([opponentId, { wins, losses }]) => ({
-      opponentId,
-      opponentAspectRatio: arMap.get(opponentId) ?? 1,
-      wins,
-      losses,
-      total: wins + losses,
-    }))
+    .map(([opponentId, { wins, losses }]) => {
+      const opp = oppMap.get(opponentId);
+      const total = wins + losses;
+      if (opp?.active) {
+        return {
+          opponentId,
+          opponentAspectRatio: opp.aspectRatio,
+          wins,
+          losses,
+          total,
+        };
+      }
+      return {
+        opponentId: opaqueToken(opponentId),
+        opponentAspectRatio: null,
+        inactive: true as const,
+        wins,
+        losses,
+        total,
+      };
+    })
     .sort((a, b) => b.total - a.total);
 }
 
@@ -225,7 +255,7 @@ export async function getEloNeighbors(
       eloProvisional: assets.eloProvisional,
     })
     .from(assets)
-    .where(sql`${assets.id} != ${assetId}`)
+    .where(and(sql`${assets.id} != ${assetId}`, eq(assets.active, true)))
     .orderBy(sql`ABS(${assets.eloProvisional} - ${elo})`)
     .limit(limit);
 

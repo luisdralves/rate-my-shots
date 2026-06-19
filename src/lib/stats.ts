@@ -1,4 +1,4 @@
-import { asc, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { assets, lenses, matches, pairings } from "@/db/schema";
 import { calculateElo } from "./elo";
@@ -53,6 +53,7 @@ export async function getLeaderboard(
     })
     .from(assets)
     .leftJoin(lenses, eq(assets.lensId, lenses.id))
+    .where(eq(assets.active, true))
     .orderBy(orderFn(col))
     .limit(limit)
     .offset(page * limit);
@@ -80,10 +81,10 @@ export async function getLeaderboard(
 
 export interface MatchEntry {
   id: number;
-  leftId: string;
-  rightId: string;
-  leftAspectRatio: number;
-  rightAspectRatio: number;
+  leftId: string | null;
+  rightId: string | null;
+  leftAspectRatio: number | null;
+  rightAspectRatio: number | null;
   leftEloAfter: number;
   rightEloAfter: number;
   winningSide: "left" | "right";
@@ -99,6 +100,7 @@ export async function getRecentMatches(
     .select({
       id: assets.id,
       aspectRatio: assets.aspectRatio,
+      active: assets.active,
     })
     .from(assets)
     .as("left");
@@ -106,6 +108,7 @@ export async function getRecentMatches(
     .select({
       id: assets.id,
       aspectRatio: assets.aspectRatio,
+      active: assets.active,
     })
     .from(assets)
     .as("right");
@@ -118,6 +121,8 @@ export async function getRecentMatches(
       rightId: pairings.assetBId,
       leftAspectRatio: left.aspectRatio,
       rightAspectRatio: right.aspectRatio,
+      leftActive: left.active,
+      rightActive: right.active,
       winnerEloBefore: matches.winnerEloBefore,
       loserEloBefore: matches.loserEloBefore,
       createdAt: matches.createdAt,
@@ -138,10 +143,10 @@ export async function getRecentMatches(
     const winningSide = r.winnerId === r.leftId ? "left" : "right";
     return {
       id: r.id,
-      leftId: r.leftId,
-      rightId: r.rightId,
-      leftAspectRatio: r.leftAspectRatio,
-      rightAspectRatio: r.rightAspectRatio,
+      leftId: r.leftActive ? r.leftId : null,
+      rightId: r.rightActive ? r.rightId : null,
+      leftAspectRatio: r.leftActive ? r.leftAspectRatio : null,
+      rightAspectRatio: r.rightActive ? r.rightAspectRatio : null,
       leftEloAfter: winningSide === "left" ? newWinnerElo : newLoserElo,
       rightEloAfter: winningSide === "right" ? newWinnerElo : newLoserElo,
       winningSide,
@@ -155,10 +160,10 @@ export async function getRecentMatches(
 
 export interface UpsetEntry {
   id: number;
-  winnerId: string;
-  loserId: string;
-  winnerAspectRatio: number;
-  loserAspectRatio: number;
+  winnerId: string | null;
+  loserId: string | null;
+  winnerAspectRatio: number | null;
+  loserAspectRatio: number | null;
   winnerEloBefore: number;
   loserEloBefore: number;
   eloDiff: number;
@@ -170,6 +175,7 @@ export async function getBiggestUpsets(limit = 10): Promise<UpsetEntry[]> {
     .select({
       id: assets.id,
       aspectRatio: assets.aspectRatio,
+      active: assets.active,
     })
     .from(assets)
     .as("winner");
@@ -177,6 +183,7 @@ export async function getBiggestUpsets(limit = 10): Promise<UpsetEntry[]> {
     .select({
       id: assets.id,
       aspectRatio: assets.aspectRatio,
+      active: assets.active,
     })
     .from(assets)
     .as("loser");
@@ -189,6 +196,8 @@ export async function getBiggestUpsets(limit = 10): Promise<UpsetEntry[]> {
       loserId: matches.loserId,
       winnerAspectRatio: winner.aspectRatio,
       loserAspectRatio: loser.aspectRatio,
+      winnerActive: winner.active,
+      loserActive: loser.active,
       winnerEloBefore: matches.winnerEloBefore,
       loserEloBefore: matches.loserEloBefore,
       eloDiff: sql<number>`${matches.loserEloBefore} - ${matches.winnerEloBefore}`,
@@ -201,7 +210,17 @@ export async function getBiggestUpsets(limit = 10): Promise<UpsetEntry[]> {
     .orderBy(desc(sql`${matches.loserEloBefore} - ${matches.winnerEloBefore}`))
     .limit(limit);
 
-  return rows;
+  return rows.map((r) => ({
+    id: r.id,
+    winnerId: r.winnerActive ? r.winnerId : null,
+    loserId: r.loserActive ? r.loserId : null,
+    winnerAspectRatio: r.winnerActive ? r.winnerAspectRatio : null,
+    loserAspectRatio: r.loserActive ? r.loserAspectRatio : null,
+    winnerEloBefore: r.winnerEloBefore,
+    loserEloBefore: r.loserEloBefore,
+    eloDiff: r.eloDiff,
+    createdAt: r.createdAt,
+  }));
 }
 
 // ---------- Most Controversial ----------
@@ -223,6 +242,7 @@ export async function getMostControversial(
   const rows = await db
     .select()
     .from(assets)
+    .where(eq(assets.active, true))
     .orderBy(
       sql`ABS(CASE WHEN ${assets.matchesProvisional} > 0 THEN CAST(${assets.winsProvisional} AS REAL) / ${assets.matchesProvisional} ELSE 0.5 END - 0.5)`,
       desc(assets.matchesProvisional),
@@ -256,6 +276,7 @@ export async function getEloDistribution(
       count: sql<number>`COUNT(*)`,
     })
     .from(assets)
+    .where(eq(assets.active, true))
     .groupBy(
       sql`CAST(${assets.eloProvisional} / ${bucketSize} AS INTEGER) * ${bucketSize}`,
     )
@@ -306,7 +327,7 @@ export async function getLensStats(): Promise<LensStats[]> {
     })
     .from(lenses)
     .innerJoin(assets, eq(assets.lensId, lenses.id))
-    .where(isNotNull(assets.lensId))
+    .where(and(isNotNull(assets.lensId), eq(assets.active, true)))
     .groupBy(lenses.id)
     .orderBy(desc(sql`AVG(${assets.eloProvisional})`));
 
@@ -320,7 +341,7 @@ export async function getLensStats(): Promise<LensStats[]> {
         elo: assets.eloProvisional,
       })
       .from(assets)
-      .where(eq(assets.lensId, row.lensId))
+      .where(and(eq(assets.lensId, row.lensId), eq(assets.active, true)))
       .orderBy(desc(assets.eloProvisional))
       .limit(1);
 

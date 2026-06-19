@@ -1,4 +1,4 @@
-import { asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { assets, lenses, lensPortraits } from "@/db/schema";
 import { fetchAsset, type ImmichAsset } from "./immich";
@@ -188,7 +188,7 @@ export async function getLensDetail(
     })
     .from(lenses)
     .innerJoin(assets, eq(assets.lensId, lenses.id))
-    .where(eq(lenses.id, lensId))
+    .where(and(eq(lenses.id, lensId), eq(assets.active, true)))
     .groupBy(lenses.id);
 
   if (!agg) return null;
@@ -230,7 +230,7 @@ export async function getLensAssets(
       iso: assets.iso,
     })
     .from(assets)
-    .where(eq(assets.lensId, lensId))
+    .where(and(eq(assets.lensId, lensId), eq(assets.active, true)))
     .orderBy(orderFn(sortColumn))
     .limit(limit)
     .offset(page * limit);

@@ -1,6 +1,10 @@
 import { and, eq, gt, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { assets, lenses, pairings } from "@/db/schema";
+import { getEloDistribution } from "./stats";
+
+const DENSITY_BUCKET_SIZE = 25;
+const DENSITY_EXPONENT = 0.5;
 
 const PAIRING_TTL_MS = 24 * 60 * 60 * 1000; // 1 day
 
@@ -93,6 +97,18 @@ function proximityWeight(eloA: number, eloB: number): number {
   return 1 / (1 + (diff * diff) / 30000);
 }
 
+/**
+ * Spike-smearing term: star-seed clusters are dense piles of well-played assets that the
+ * uncertainty bias can't dislodge (they're not under-played). Weighting A by local Elo density
+ * preferentially picks out of those clusters so wins/losses diffuse them outward. Sub-linear
+ * exponent keeps valley assets sampleable.
+ */
+function densityWeight(elo: number, counts: Map<number, number>): number {
+  const bucket = Math.floor(elo / DENSITY_BUCKET_SIZE) * DENSITY_BUCKET_SIZE;
+  const count = counts.get(bucket) ?? 1;
+  return count ** DENSITY_EXPONENT;
+}
+
 function weightedPick<T>(items: T[], weights: number[]): T {
   const total = weights.reduce((sum, w) => sum + w, 0);
   let rand = Math.random() * total;
@@ -105,21 +121,26 @@ function weightedPick<T>(items: T[], weights: number[]): T {
 
 /**
  * Generate a weighted random pairing. Sequentially samples two assets to
- * approximate joint info-gain: A is drawn by inverse match count (favour
- * under-played assets), then B by inverse match count × Elo proximity to A.
+ * approximate joint info-gain: A is drawn by inverse match count × local Elo
+ * density (favour under-played assets and dissolve seed-induced spikes), then
+ * B by inverse match count × Elo proximity to A.
  */
 export async function generatePairing(
   voterIp: string,
 ): Promise<PairingResult | null> {
-  const activeAssets = await db
-    .select()
-    .from(assets)
-    .where(eq(assets.active, true));
+  const [activeAssets, distribution] = await Promise.all([
+    db.select().from(assets).where(eq(assets.active, true)),
+    getEloDistribution(DENSITY_BUCKET_SIZE),
+  ]);
 
   if (activeAssets.length < 2) return null;
 
-  const aWeights = activeAssets.map((a) =>
-    uncertaintyWeight(a.matchesProvisional),
+  const densityCounts = new Map(distribution.map((d) => [d.bucket, d.count]));
+
+  const aWeights = activeAssets.map(
+    (a) =>
+      uncertaintyWeight(a.matchesProvisional) *
+      densityWeight(a.eloProvisional, densityCounts),
   );
   const assetA = weightedPick(activeAssets, aWeights);
 
@@ -184,7 +205,15 @@ export async function getActivePairing(
     .from(assets)
     .where(eq(assets.id, existing.assetBId));
 
-  if (!assetA || !assetB) return null;
+  // If either side is gone or has been removed from the album since the pairing
+  // was generated, expire it so the caller falls through to a fresh pairing.
+  if (!assetA || !assetB || !assetA.active || !assetB.active) {
+    await db
+      .update(pairings)
+      .set({ expiresAt: now })
+      .where(eq(pairings.uuid, existing.uuid));
+    return null;
+  }
 
   const lensMap = await fetchLensMap([assetA.lensId, assetB.lensId]);
 

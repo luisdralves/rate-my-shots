@@ -19,22 +19,30 @@ export function UpsetsList({ data }: { data: UpsetEntry[] }) {
             className="relative flex items-center justify-between p-3 rounded-lg bg-surface"
           >
             {/* Thumbnails at the edges */}
-            <Link href={`/assets/${upset.winnerId}`} className="inline-flex">
-              <img
-                src={`/img/${upset.winnerId}?size=thumbnail`}
-                alt=""
-                className="h-18 rounded object-contain"
-                style={{ aspectRatio: upset.winnerAspectRatio }}
-              />
-            </Link>
-            <Link href={`/assets/${upset.loserId}`} className="inline-flex">
-              <img
-                src={`/img/${upset.loserId}?size=thumbnail`}
-                alt=""
-                className="h-18 rounded object-contain"
-                style={{ aspectRatio: upset.loserAspectRatio }}
-              />
-            </Link>
+            {upset.winnerId ? (
+              <Link href={`/assets/${upset.winnerId}`} className="inline-flex">
+                <img
+                  src={`/img/${upset.winnerId}?size=thumbnail`}
+                  alt=""
+                  className="h-18 rounded object-contain"
+                  style={{ aspectRatio: upset.winnerAspectRatio ?? 1 }}
+                />
+              </Link>
+            ) : (
+              <div className="h-18 aspect-square rounded bg-default" />
+            )}
+            {upset.loserId ? (
+              <Link href={`/assets/${upset.loserId}`} className="inline-flex">
+                <img
+                  src={`/img/${upset.loserId}?size=thumbnail`}
+                  alt=""
+                  className="h-18 rounded object-contain"
+                  style={{ aspectRatio: upset.loserAspectRatio ?? 1 }}
+                />
+              </Link>
+            ) : (
+              <div className="h-18 aspect-square rounded bg-default" />
+            )}
 
             {/* Centered text overlay — "beat" anchored to exact center */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">

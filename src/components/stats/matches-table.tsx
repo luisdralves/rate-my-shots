@@ -16,17 +16,21 @@ function MatchRows({ matches }: { matches: MatchEntry[] }) {
       {matches.map((match) => (
         <Table.Row key={match.id}>
           <Table.Cell className="text-center">
-            <Link
-              href={`/assets/${match.leftId}`}
-              className="inline-flex justify-center"
-            >
-              <img
-                src={`/img/${match.leftId}?size=thumbnail`}
-                alt=""
-                className="h-8 rounded object-contain"
-                style={{ aspectRatio: match.leftAspectRatio }}
-              />
-            </Link>
+            {match.leftId ? (
+              <Link
+                href={`/assets/${match.leftId}`}
+                className="inline-flex justify-center"
+              >
+                <img
+                  src={`/img/${match.leftId}?size=thumbnail`}
+                  alt=""
+                  className="h-8 rounded object-contain"
+                  style={{ aspectRatio: match.leftAspectRatio ?? 1 }}
+                />
+              </Link>
+            ) : (
+              <div className="inline-block h-8 aspect-square rounded bg-default" />
+            )}
           </Table.Cell>
           <Table.Cell
             className={`text-center text-xs tabular-nums font-semibold ${match.winningSide === "left" ? "text-success" : "text-danger"}`}
@@ -42,17 +46,21 @@ function MatchRows({ matches }: { matches: MatchEntry[] }) {
             {formatElo(match.rightEloAfter)}
           </Table.Cell>
           <Table.Cell className="text-center">
-            <Link
-              href={`/assets/${match.rightId}`}
-              className="inline-flex justify-center"
-            >
-              <img
-                src={`/img/${match.rightId}?size=thumbnail`}
-                alt=""
-                className="h-8 rounded object-contain"
-                style={{ aspectRatio: match.rightAspectRatio }}
-              />
-            </Link>
+            {match.rightId ? (
+              <Link
+                href={`/assets/${match.rightId}`}
+                className="inline-flex justify-center"
+              >
+                <img
+                  src={`/img/${match.rightId}?size=thumbnail`}
+                  alt=""
+                  className="h-8 rounded object-contain"
+                  style={{ aspectRatio: match.rightAspectRatio ?? 1 }}
+                />
+              </Link>
+            ) : (
+              <div className="inline-block h-8 aspect-square rounded bg-default" />
+            )}
           </Table.Cell>
           <Table.Cell>
             <TimeAgo date={match.createdAt} />
