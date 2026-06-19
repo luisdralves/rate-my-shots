@@ -2,6 +2,7 @@
 
 import { Button, Drawer, useOverlayState } from "@heroui/react";
 import Link from "next/link";
+import MenuIcon from "@/assets/icons/menu.svg";
 
 const links = [
   { href: "/", label: "Vote" },
@@ -10,27 +11,6 @@ const links = [
   { href: "/gallery", label: "Gallery" },
   { href: "/about", label: "About" },
 ] as const;
-
-function HamburgerIcon() {
-  return (
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      role="img"
-      aria-label="Menu"
-    >
-      <title>Menu</title>
-      <path
-        d="M4 7h16M4 12h16M4 17h16"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
 
 export function Nav() {
   return (
@@ -68,7 +48,7 @@ function MobileMenu() {
         aria-label="Open menu"
         onPress={state.open}
       >
-        <HamburgerIcon />
+        <MenuIcon className="size-6" />
       </Button>
       <Drawer.Backdrop isOpen={state.isOpen} onOpenChange={state.setOpen}>
         <Drawer.Content placement="right">

@@ -20,7 +20,6 @@ interface StatsBlockProps {
   exposureTime: number | null;
   iso: number | null;
   winTrend: WinTrend;
-  layout: "vertical" | "horizontal";
 }
 
 function ExifLine({
@@ -61,53 +60,13 @@ function ExifLine({
 export function StatsBlock(props: StatsBlockProps) {
   const losses = props.matchesProvisional - props.winsProvisional;
 
-  if (props.layout === "horizontal") {
-    return (
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-baseline gap-3">
-          <span className="text-5xl font-bold tabular-nums tracking-tight">
-            {formatElo(props.eloProvisional)}
-          </span>
-          <span className="text-sm text-muted tracking-widest">
-            Elo
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <span className="text-success text-lg font-semibold tabular-nums">
-            {props.winsProvisional}W
-          </span>
-          <span className="text-danger text-lg font-semibold tabular-nums">
-            {losses}L
-          </span>
-          <span className="text-muted text-sm ml-2">
-            {props.matchesProvisional} played
-          </span>
-        </div>
-
-        <ExifLine
-          lensSlug={props.lensSlug}
-          lensDisplayName={props.lensDisplayName}
-          focalLength={props.focalLength}
-          fNumber={props.fNumber}
-          exposureTime={props.exposureTime}
-          iso={props.iso}
-        />
-
-        <WinTrendDisplay data={props.winTrend} />
-      </div>
-    );
-  }
-
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-baseline gap-3">
         <span className="text-5xl font-bold tabular-nums tracking-tight">
           {formatElo(props.eloProvisional)}
         </span>
-        <span className="text-sm text-muted tracking-widest">
-          Elo
-        </span>
+        <span className="text-sm text-muted tracking-widest">Elo</span>
       </div>
 
       <div className="flex items-center gap-4">

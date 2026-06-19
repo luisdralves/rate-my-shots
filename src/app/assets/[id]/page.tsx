@@ -33,8 +33,6 @@ export default async function AssetPage({
       getWinTrend(id),
     ]);
 
-  const isHorizontal = asset.aspectRatio >= 1;
-
   const statsProps = {
     eloProvisional: asset.eloProvisional,
     winsProvisional: asset.winsProvisional,
@@ -61,27 +59,17 @@ export default async function AssetPage({
 
       <div className="flex flex-col flex-1 max-w-7xl mx-auto w-full px-4 py-8 gap-10">
         {/* Hero: image + stats */}
-        {isHorizontal ? (
-          <div className="flex flex-col gap-8">
+        <div className="flex flex-col md:flex-row gap-8 items-center md:items-start">
+          <div className="flex w-full justify-center md:min-w-0 md:flex-1">
             <img
-              src={`/img/${asset.id}?size=fullsize`}
+              src={`/img/${asset.id}?size=preview`}
               alt=""
-              className="w-full rounded-lg object-contain"
+              className="max-h-[32rem] max-w-full rounded-lg object-contain"
               style={{ aspectRatio: asset.aspectRatio }}
             />
-            <StatsBlock {...statsProps} layout="horizontal" />
           </div>
-        ) : (
-          <div className="flex flex-col md:flex-row gap-8 items-center md:items-start">
-            <img
-              src={`/img/${asset.id}?size=fullsize`}
-              alt=""
-              className="max-h-[32rem] rounded-lg object-contain"
-              style={{ aspectRatio: asset.aspectRatio }}
-            />
-            <StatsBlock {...statsProps} layout="vertical" />
-          </div>
-        )}
+          <StatsBlock {...statsProps} />
+        </div>
 
         {/* Elo Chart */}
         <EloChart data={eloHistory} />

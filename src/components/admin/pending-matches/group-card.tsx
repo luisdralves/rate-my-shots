@@ -3,6 +3,7 @@
 import type { Selection } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
+import ChevronRightIcon from "@/assets/icons/chevron-right.svg";
 import { TimeAgo } from "@/components/time-ago";
 import type { PendingMatchEntry, PendingMatchGroup } from "@/lib/admin-matches";
 import { PendingMatchesTable } from "./matches-table";
@@ -16,22 +17,9 @@ const fetcher = (url: string): Promise<GroupMatchesResponse> =>
 
 function ChevronIcon({ open }: { open: boolean }) {
   return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      className={`transition-transform ${open ? "rotate-90" : ""}`}
-      aria-hidden="true"
-    >
-      <path
-        d="M9 6l6 6-6 6"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <ChevronRightIcon
+      className={`size-4 transition-transform ${open ? "rotate-90" : ""}`}
+    />
   );
 }
 

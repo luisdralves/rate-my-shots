@@ -18,9 +18,7 @@ export function AssetStats({ asset }: { asset: PairingAsset }) {
         <span className="text-2xl font-bold tabular-nums tracking-tight">
           {formatElo(asset.eloProvisional)}
         </span>
-        <span className="text-xs text-muted tracking-widest">
-          Elo
-        </span>
+        <span className="text-xs text-muted tracking-widest">Elo</span>
         <div className="flex items-baseline gap-1.5 ml-1">
           <span className="text-success text-sm font-semibold tabular-nums">
             {asset.winsProvisional}W

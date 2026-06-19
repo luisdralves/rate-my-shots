@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { ExportPhoto } from "@/lib/export-queries";
 import {
   formatElo,
@@ -8,7 +7,13 @@ import {
   formatIso,
 } from "@/lib/format";
 
-export function GalleryPhotoTile({ photo }: { photo: ExportPhoto }) {
+export function GalleryPhotoTile({
+  photo,
+  onSelect,
+}: {
+  photo: ExportPhoto;
+  onSelect: () => void;
+}) {
   const exifParts = [
     photo.exif.focalLength && formatFocalLength(photo.exif.focalLength),
     photo.exif.fNumber && formatFNumber(photo.exif.fNumber),
@@ -17,9 +22,11 @@ export function GalleryPhotoTile({ photo }: { photo: ExportPhoto }) {
   ].filter(Boolean);
 
   return (
-    <Link
-      href={`/assets/${photo.id}`}
-      className="group relative block overflow-hidden rounded-lg shadow-sm transition-shadow duration-200 hover:shadow-2xl hover:shadow-black/30"
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-label="Open photo"
+      className="group relative block w-full cursor-pointer overflow-hidden rounded-lg shadow-sm transition-shadow duration-200 hover:shadow-2xl hover:shadow-black/30"
     >
       <img
         src={`/img/${photo.id}?size=thumbnail`}
@@ -46,6 +53,6 @@ export function GalleryPhotoTile({ photo }: { photo: ExportPhoto }) {
           </span>
         )}
       </div>
-    </Link>
+    </button>
   );
 }
