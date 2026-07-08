@@ -2,13 +2,12 @@ import { and, eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { db } from "@/db";
 import { assets, lensPortraits } from "@/db/schema";
-import { IMMICH_API_KEY, IMMICH_URL } from "@/lib/env";
 import { getIp } from "@/lib/get-ip";
+import { AssetMediaSize, fetchAssetThumbnail } from "@/lib/immich";
 import { checkImgRateLimit } from "@/lib/rate-limit";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const ALLOWED_SIZES = new Set(["preview", "thumbnail", "fullsize"]);
 
 async function isAuthorizedAsset(id: string): Promise<boolean> {
   // Only serve thumbnails for active assets; lens portraits live outside the
@@ -47,25 +46,19 @@ export async function GET(
     return new Response(null, { status: 400 });
   }
 
-  const sizeParam = request.nextUrl.searchParams.get("size") ?? "preview";
-  const size = ALLOWED_SIZES.has(sizeParam) ? sizeParam : "preview";
+  const size =
+    (request.nextUrl.searchParams.get("size") as AssetMediaSize | null) ??
+    AssetMediaSize.Preview;
 
   if (!(await isAuthorizedAsset(id))) {
     return new Response(null, { status: 404 });
   }
 
-  const upstream = `${IMMICH_URL}/api/assets/${id}/thumbnail?size=${size}`;
-
-  const res = await fetch(upstream, {
-    headers: { "x-api-key": IMMICH_API_KEY },
-    signal: AbortSignal.timeout(30_000),
-    cache: "no-store",
-  });
+  const res = await fetchAssetThumbnail(id, size);
 
   if (!res.ok) {
-    const body = await res.text().catch(() => "");
     console.error(
-      `Immich thumbnail error: ${res.status} for ${id} (size=${size}): ${body}`,
+      `Immich thumbnail error: ${res.status} for ${id} (size=${size})`,
     );
     return new Response(null, { status: res.status });
   }

@@ -1,7 +1,7 @@
 import { desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { assets, meta } from "@/db/schema";
-import { updateAssetRating } from "./immich";
+import { updateAsset } from "./immich";
 
 // Percentile thresholds matching a normal distribution.
 // Each entry is the upper bound of the percentile (0–1) for its star rating.
@@ -107,7 +107,7 @@ export async function applyStarRatings(
 
   for (const m of mappings) {
     try {
-      await updateAssetRating(m.assetId, m.stars);
+      await updateAsset({ id: m.assetId, updateAssetDto: { rating: m.stars } });
       succeeded++;
     } catch (e) {
       errors.push({

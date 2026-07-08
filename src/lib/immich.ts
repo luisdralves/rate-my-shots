@@ -1,65 +1,53 @@
+import "server-only";
+import {
+  type AssetMediaSize,
+  type AssetResponseDto,
+  defaults,
+  getAssetThumbnailPath,
+  getBaseUrl,
+  init,
+  searchAssets,
+} from "@immich/sdk";
 import { IMMICH_ALBUM_ID, IMMICH_API_KEY, IMMICH_URL } from "./env";
 
-async function immichFetch(path: string, init?: RequestInit) {
-  const res = await fetch(`${IMMICH_URL}/api${path}`, {
-    ...init,
-    headers: {
-      "x-api-key": IMMICH_API_KEY,
-      ...init?.headers,
-    },
-  });
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    // Logged server-side; never propagate upstream body to public callers.
-    console.error(`Immich API error: ${res.status} ${body}`);
-    throw new Error(`Immich API error: ${res.status}`);
+export * from "@immich/sdk";
+
+init({ baseUrl: `${IMMICH_URL}/api`, apiKey: IMMICH_API_KEY });
+
+export async function fetchAlbumAssets(): Promise<AssetResponseDto[]> {
+  const all: AssetResponseDto[] = [];
+  let page: number | null = 1;
+
+  while (page !== null) {
+    const { assets } = await searchAssets({
+      metadataSearchDto: {
+        albumIds: [IMMICH_ALBUM_ID],
+        withExif: true,
+        size: 1000,
+        page,
+      },
+    });
+    all.push(...assets.items);
+    page = assets.nextPage ? Number(assets.nextPage) : null;
   }
-  return res.json();
+
+  return all;
 }
 
-export interface ImmichExifInfo {
-  make: string | null;
-  model: string | null;
-  lensModel: string | null;
-  fNumber: number | null;
-  focalLength: number | null;
-  iso: number | null;
-  exposureTime: string | null;
-  rating: number | null;
-}
-
-export interface ImmichAsset {
-  id: string;
-  thumbhash: string | null;
-  originalFileName: string;
-  fileCreatedAt: string;
-  width: number;
-  height: number;
-  exifInfo: ImmichExifInfo;
-}
-
-interface ImmichAlbumResponse {
-  assets: ImmichAsset[];
-}
-
-export async function fetchAlbumAssets(): Promise<ImmichAsset[]> {
-  const album: ImmichAlbumResponse = await immichFetch(
-    `/albums/${IMMICH_ALBUM_ID}?withExif=true`,
-  );
-  return album.assets;
-}
-
-export async function fetchAsset(assetId: string): Promise<ImmichAsset> {
-  return immichFetch(`/assets/${assetId}`);
-}
-
-export async function updateAssetRating(
+// viewAsset() buffers the full image into a Blob; stream it instead, reusing
+// the SDK's configured base URL and auth headers.
+export function fetchAssetThumbnail(
   assetId: string,
-  rating: number,
-): Promise<void> {
-  await immichFetch(`/assets/${assetId}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ rating }),
+  size: AssetMediaSize,
+): Promise<Response> {
+  const headers = new Headers();
+  for (const [key, value] of Object.entries(defaults.headers ?? {})) {
+    if (value != null) headers.set(key, String(value));
+  }
+  const url = `${getBaseUrl()}${getAssetThumbnailPath(assetId)}?size=${size}`;
+  return fetch(url, {
+    headers,
+    signal: AbortSignal.timeout(30_000),
+    cache: "no-store",
   });
 }

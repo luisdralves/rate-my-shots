@@ -2,7 +2,7 @@ import { desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { assets, lenses } from "@/db/schema";
 import { uniqueSlug } from "@/db/slugify";
-import { fetchAlbumAssets, type ImmichAsset } from "./immich";
+import { type AssetResponseDto, fetchAlbumAssets } from "./immich";
 import { bucketByPercentileRank, getStarShiftAt } from "./star-sync";
 
 const STATIC_STAR_TO_ELO: Record<number, number> = {
@@ -110,12 +110,16 @@ async function buildLensResolver() {
 }
 
 function assetToRow(
-  asset: ImmichAsset,
+  asset: AssetResponseDto,
   starToElo: Record<number, number>,
   lensId: number | null,
 ) {
   const exif = asset.exifInfo;
-  const initialElo = starToElo[exif.rating ?? 3] ?? 1500;
+  const initialElo = starToElo[exif?.rating ?? 3] ?? 1500;
+
+  if (asset.width == null || asset.height == null) {
+    throw new Error(`Immich asset ${asset.id} is missing dimensions`);
+  }
 
   return {
     id: asset.id,
@@ -123,10 +127,10 @@ function assetToRow(
     eloVerified: initialElo,
     thumbhash: asset.thumbhash,
     lensId,
-    focalLength: exif.focalLength || null,
-    fNumber: exif.fNumber || null,
-    exposureTime: parseExposureTime(exif.exposureTime) || null,
-    iso: exif.iso || null,
+    focalLength: exif?.focalLength || null,
+    fNumber: exif?.fNumber || null,
+    exposureTime: parseExposureTime(exif?.exposureTime ?? null) || null,
+    iso: exif?.iso || null,
     width: asset.width,
     height: asset.height,
     aspectRatio: asset.width / asset.height,
@@ -151,7 +155,7 @@ export async function syncAssets() {
   let updated = 0;
 
   for (const asset of immichAssets) {
-    const lensId = await resolveLensId(asset.exifInfo.lensModel);
+    const lensId = await resolveLensId(asset.exifInfo?.lensModel ?? null);
     const row = assetToRow(asset, starToElo, lensId);
 
     if (existingIds.has(asset.id)) {

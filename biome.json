@@ -22,7 +22,15 @@
       },
       "recommended": true,
       "style": {
-        "noNonNullAssertion": "off"
+        "noNonNullAssertion": "off",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "@immich/sdk": "Import Immich through @/lib/immich"
+            }
+          }
+        }
       },
       "suspicious": {
         "noUnknownAtRules": "off"
@@ -33,6 +41,18 @@
       "react": "recommended"
     }
   },
+  "overrides": [
+    {
+      "includes": ["src/lib/immich.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": "off"
+          }
+        }
+      }
+    }
+  ],
   "assist": {
     "actions": {
       "source": {

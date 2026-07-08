@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { assets, lenses, lensPortraits } from "@/db/schema";
-import { fetchAsset, type ImmichAsset } from "./immich";
+import { type AssetResponseDto, getAssetInfo } from "./immich";
 import {
   LENS_ASSETS_PAGE_SIZE,
   type LensAsset,
@@ -51,10 +51,13 @@ async function slugForExifLens(exifLens: string): Promise<string | null> {
 
 function buildPortrait(
   assetId: string,
-  asset: ImmichAsset,
+  asset: AssetResponseDto,
   slugByName: Map<string, string>,
 ): LensPortrait {
-  const exifLens = asset.exifInfo.lensModel;
+  const exifLens = asset.exifInfo?.lensModel;
+  if (asset.width == null || asset.height == null) {
+    throw new Error(`Immich asset ${assetId} is missing dimensions`);
+  }
   return {
     assetId,
     aspectRatio: asset.width / asset.height,
@@ -66,8 +69,8 @@ function buildPortrait(
 
 async function hydratePortrait(assetId: string): Promise<LensPortrait | null> {
   try {
-    const asset = await fetchAsset(assetId);
-    const exifLens = asset.exifInfo.lensModel;
+    const asset = await getAssetInfo({ id: assetId });
+    const exifLens = asset.exifInfo?.lensModel;
     const slugByName = new Map<string, string>();
     if (exifLens) {
       const slug = await slugForExifLens(exifLens);
@@ -109,7 +112,7 @@ export async function getLensPortraits(
   const fetched = await Promise.all(
     rows.map(async (r) => {
       try {
-        return { ...r, asset: await fetchAsset(r.assetId) };
+        return { ...r, asset: await getAssetInfo({ id: r.assetId }) };
       } catch {
         return null;
       }
@@ -119,7 +122,9 @@ export async function getLensPortraits(
 
   const exifNames = [
     ...new Set(
-      ok.map((f) => f.asset.exifInfo.lensModel).filter((n): n is string => !!n),
+      ok
+        .map((f) => f.asset.exifInfo?.lensModel)
+        .filter((n): n is string => !!n),
     ),
   ];
   const slugByName = new Map<string, string>();
@@ -141,7 +146,7 @@ export async function setLensPortrait(
   lensId: number,
   assetId: string,
 ): Promise<LensPortrait> {
-  const asset = await fetchAsset(assetId);
+  const asset = await getAssetInfo({ id: assetId });
 
   await db
     .insert(lensPortraits)
@@ -151,7 +156,7 @@ export async function setLensPortrait(
       set: { assetId },
     });
 
-  const exifLens = asset.exifInfo.lensModel;
+  const exifLens = asset.exifInfo?.lensModel;
   const slugByName = new Map<string, string>();
   if (exifLens) {
     const slug = await slugForExifLens(exifLens);
