@@ -115,7 +115,7 @@ function assetToRow(
   lensId: number | null,
 ) {
   const exif = asset.exifInfo;
-  const initialElo = starToElo[exif?.rating ?? 3] ?? 1500;
+  const initialElo = starToElo[exif?.rating || 3] ?? 1500;
 
   if (asset.width == null || asset.height == null) {
     throw new Error(`Immich asset ${asset.id} is missing dimensions`);
