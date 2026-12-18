@@ -52,4 +52,5 @@ jobs:
           docker compose up -d
 
       - name: Cleanup
-        run: rm -rf /deploy/build &
+        if: always()
+        run: rm -rf /deploy/build
