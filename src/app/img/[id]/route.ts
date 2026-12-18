@@ -9,6 +9,12 @@ import { checkImgRateLimit } from "@/lib/rate-limit";
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const ALLOWED_SIZES: readonly AssetMediaSize[] = [
+  AssetMediaSize.Thumbnail,
+  AssetMediaSize.Preview,
+  AssetMediaSize.Fullsize,
+];
+
 async function isAuthorizedAsset(id: string): Promise<boolean> {
   // Only serve thumbnails for active assets; lens portraits live outside the
   // album so they're authorized independently of asset state.
@@ -46,9 +52,12 @@ export async function GET(
     return new Response(null, { status: 400 });
   }
 
-  const size =
-    (request.nextUrl.searchParams.get("size") as AssetMediaSize | null) ??
-    AssetMediaSize.Preview;
+  const sizeParam =
+    request.nextUrl.searchParams.get("size") ?? AssetMediaSize.Preview;
+  const size = ALLOWED_SIZES.find((s) => s === sizeParam);
+  if (!size) {
+    return new Response(null, { status: 400 });
+  }
 
   if (!(await isAuthorizedAsset(id))) {
     return new Response(null, { status: 404 });
